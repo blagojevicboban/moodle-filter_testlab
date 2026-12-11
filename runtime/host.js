@@ -15,7 +15,7 @@
 
 /**
  * The program the CodeLab runner starts (node prog.js) to grade a response. Standard input is JSON with the scripts of
- * the runtime (sources: acorn, transform, build, cover, jest) and the response (check, config, files); the output is one line
+ * the runtime (sources: acorn, transform, build, cover, jest and, for the module api, service) and the response (check, config, files); the output is one line
  * of JSON, the result of testlabBuild.judge().
  *
  * Every variant of the code runs in a vm context of its own, without process, require, eval or timers of Node.js. The
@@ -45,6 +45,8 @@ const main = async(input) => {
     const build = globalThis.testlabBuild;
     const transform = globalThis.testlabTransform.transform;
     const engine = new vm.Script(input.sources.jest, {filename: 'jest.js'});
+    // The simulated web service of the module api; the other modules do not send it.
+    const service = input.sources.service ? new vm.Script(input.sources.service, {filename: 'service.js'}) : null;
     const seed = (input.config.meta && input.config.meta.seed) || 0;
     let quickest = null;
 
@@ -56,6 +58,9 @@ const main = async(input) => {
         const context = vm.createContext(Object.create(null),
             {codeGeneration: {strings: false, wasm: false}, microtaskMode: 'afterEvaluate'});
         engine.runInContext(context);
+        if (service) {
+            service.runInContext(context);
+        }
         for (const {path, code} of scripts) {
             try {
                 new vm.Script(code, {filename: path}).runInContext(context);

@@ -66,9 +66,23 @@ const requireFile = (path) => new Promise((resolve, reject) => {
 });
 
 /**
- * The parts of the runtime: the parser, the transform, the grading logic, coverage and the source of the framework.
+ * A script of the plugin as text.
  *
- * @returns {Promise<{acorn: Object, transform: Function, build: Object, cover: Object, engine: string}>}
+ * @param {string} path in the folder of filter_testlab
+ * @returns {Promise<string>}
+ */
+const fetchFile = (path) => fetch(`${M.cfg.wwwroot}/filter/testlab/${path}?v=${M.cfg.jsrev}`).then((response) => {
+    if (!response.ok) {
+        throw new Error(`${path}: ${response.status}`);
+    }
+    return response.text();
+});
+
+/**
+ * The parts of the runtime: the parser, the transform, the grading logic, coverage and the sources of the framework and of
+ * the simulated web service.
+ *
+ * @returns {Promise<{acorn: Object, transform: Function, build: Object, cover: Object, engine: string, service: string}>}
  */
 export const loadRuntime = () => {
     if (!runtime) {
@@ -77,14 +91,10 @@ export const loadRuntime = () => {
             requireFile('runtime/transform.js'),
             requireFile('runtime/build.js'),
             requireFile('runtime/cover.js'),
-            fetch(`${M.cfg.wwwroot}/filter/testlab/runtime/jest.js?v=${M.cfg.jsrev}`).then((response) => {
-                if (!response.ok) {
-                    throw new Error(`jest.js: ${response.status}`);
-                }
-                return response.text();
-            }),
-        ]).then(([acorn, transform, build, cover, engine]) => (
-            {acorn, transform: transform.transform, build, cover, engine}));
+            fetchFile('runtime/jest.js'),
+            fetchFile('runtime/service.js'),
+        ]).then(([acorn, transform, build, cover, engine, service]) => (
+            {acorn, transform: transform.transform, build, cover, engine, service}));
         runtime.catch(() => {
             runtime = null;
         });
@@ -150,13 +160,14 @@ export class Sandbox {
      * @returns {Promise<Object>} the report
      */
     async run(files, seed, timeout, coverage) {
-        const {acorn, transform, build, cover, engine} = await loadRuntime();
+        const {acorn, transform, build, cover, engine, service} = await loadRuntime();
         const {scripts, errors} = build.prepare(transform, acorn, files, coverage ? cover : null);
         if (errors.length) {
             return build.broken(errors);
         }
         const code = [
             engine,
+            service,
             ...scripts.map((script) => script.code),
             // The way back is taken before any file runs.
             `(function(send) { self.postMessage = undefined; __testlab.start({seed: ${Number(seed) || 0}}, send); })`
@@ -193,9 +204,10 @@ export class Sandbox {
         const run = (variant, timeout, coverage) => this.run(variant, seed, timeout, coverage);
         if (!check) {
             const timeout = (config.constraints || {}).timeoutMs || 2000;
-            return {report: await run(build.merge(config, files), timeout, true), grade: null};
+            // The model of a service is data: its coverage says nothing.
+            return {report: await run(build.merge(config, files), timeout, config.module !== 'api'), grade: null};
         }
-        const grade = await build.judge('jest_suite', config, files, run);
+        const grade = await build.judge(config.module === 'api' ? 'api_test' : 'jest_suite', config, files, run);
         return {report: grade.report, grade};
     }
 }

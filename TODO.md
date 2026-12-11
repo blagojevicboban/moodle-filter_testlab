@@ -11,4 +11,7 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
       pitanja, prevod naziva uslova i parametara u presetima.
 - [x] Faza C (0.4.0): graf toka kontrole, pokrivenost, mutaciono testiranje, pokrivenost JavaScripta.
       Posle faze C, po potrebi: generator mutanata za JavaScript, pokrivenost jednog testa po jednog.
-- [ ] Faza D-H: veb servisi, veb aplikacije, opterećenje, dokumenta, 1.0.0.
+- [x] Faza D (0.5.0): veb servisi, model servisa i API klijent, `api_test`.
+      Posle faze D, po potrebi: zbirke zahteva sa izdvajanjem iz odgovora kao poseban prikaz, generator mutanata za model
+      servisa, HEAD i OPTIONS.
+- [ ] Faza E-H: veb aplikacije, opterećenje, dokumenta, 1.0.0.

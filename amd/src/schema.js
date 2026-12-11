@@ -297,7 +297,9 @@ const isJestConstraints = (constraints, files) => isObject(constraints) && onlyK
  */
 const validateContent = (config, errors) => {
     const design = config.module === 'design';
-    const jest = config.module === 'jest';
+    const api = config.module === 'api';
+    // The module api is unit testing of a service: the model of the service is the file src/service.js.
+    const jest = config.module === 'jest' || api;
     const field = (key, required, test) => {
         if (has(config, key) ? !test(config[key]) : required) {
             errors.push(key);
@@ -310,12 +312,13 @@ const validateContent = (config, errors) => {
     field('program', coverage || hasInputs && kind !== 'bva',
         (v) => (design || coverage ? isProgram(v, config.inputs) : isText(v, 1, 20000)));
     field('inputs', hasInputs, isInputs);
-    field('files', jest, isFiles);
+    field('files', jest, (v) => isFiles(v) && (!api || has(v, 'src/service.js')));
     const jestTask = (v) => isJestTask(v, config.files);
     const taskTests = {
         design: (v) => isDesignTask(v, config.inputs),
         coverage: (v) => isCoverageTask(v, config.program),
         jest: jestTask,
+        api: jestTask,
     };
     field('task', coverage, has(taskTests, config.module) ? taskTests[config.module] : isObject);
     field('constraints', false, jest ? (v) => isJestConstraints(v, config.files) : isObject);

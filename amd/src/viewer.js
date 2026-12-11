@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Test design, coverage and unit testing
- * exercises are interactive, the other modules are still read only.
+ * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Test design, coverage, unit testing and
+ * web service exercises are interactive, the other modules are still read only.
  *
  * An embed has data-config (a scenario in JSON) or data-preset (a ready exercise).
  *
@@ -112,10 +112,10 @@ const show = async(element) => {
         });
         return;
     }
-    if (config && config.module === 'jest') {
+    if (config && (config.module === 'jest' || config.module === 'api')) {
         const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
         const title = (config.meta && config.meta.title)
-            || await getString(presetKey || 'module_jest', component);
+            || await getString(presetKey || `module_${config.module}`, component);
         await mount(element, config, {title});
         return;
     }

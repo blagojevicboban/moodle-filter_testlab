@@ -1,0 +1,41 @@
+{{!
+    @template filter_testlab/tryresult
+
+    The requests of a session of the module web service testing and the answers to them.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * entries - method, url, status, statustext, good (2xx), time, headers, body, error, open (the last one)
+    * empty - nothing was sent yet
+
+    Example context (json):
+    {
+        "empty": false,
+        "entries": [
+            {"method": "GET", "url": "/books", "status": 200, "statustext": "OK", "good": true, "time": 20,
+             "headers": "content-type: application/json", "body": "{\"total\": 3}", "error": "", "open": true}
+        ]
+    }
+}}
+{{^empty}}
+<ol class="filter-testlab-transcript">
+    {{#entries}}
+    <li>
+        <details{{#open}} open{{/open}}>
+            <summary>
+                <span class="filter-testlab-method">{{method}}</span> <code>{{url}}</code>
+                {{#status}}<span class="badge {{#good}}badge-success bg-success{{/good}}{{^good}}badge-danger bg-danger{{/good}}">{{status}} {{statustext}}</span>
+                <span class="text-muted small">{{time}} ms</span>{{/status}}
+                {{#error}}<span class="badge badge-warning bg-warning text-dark">{{error}}</span>{{/error}}
+            </summary>
+            {{#status}}
+            <pre class="filter-testlab-headers">{{headers}}</pre>
+            <pre class="filter-testlab-body">{{body}}</pre>
+            {{/status}}
+        </details>
+    </li>
+    {{/entries}}
+</ol>
+{{/empty}}

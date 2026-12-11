@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 (2026-12-11)
+
+Web service testing.
+
+- New module `api`: the student writes tests (the framework of unit testing) for a simulated web service. The service is
+  the model in `src/service.js`, which the tests import; the built-in module `testlab/api` gives `createClient` with an
+  HTTP-like client, `validateSchema` and the matcher `toMatchSchema`.
+- The service: resources with validation, paging, filters and sorting, API key or bearer token authentication with roles
+  and the end of a token, a rate limit, status codes and headers as the model says, and its own clock (`client.wait`).
+- Mutated services are changes of the model, graded as the mutants of unit testing.
+- A form for trying requests by hand, against the same service in the same sandbox.
+- Three ready exercises: `api-books`, `api-auth`, `api-contract`.
+- `runtime/service.js` is a new script; the runner program reads it when it is sent (`sources.service`).
+- Documented in `docs/SEMANTICS.md`, section 10.
+
 ## 0.4.0 (2026-12-11)
 
 White box testing.

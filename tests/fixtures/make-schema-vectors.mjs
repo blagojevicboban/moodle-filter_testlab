@@ -173,5 +173,15 @@ add('branch coverage of a suite', {...jest, task: {minBranchCoverage: 80}}, []);
 badTask('branch coverage over 100', {minBranchCoverage: 101});
 badTask('branch coverage of nothing', {minBranchCoverage: 0});
 
+// The module api: files like jest, and the model of the service is src/service.js.
+const api = {schema: 'testlab-v1', module: 'api', files: {'src/service.js': 'module.exports = {};', 'tests/api.test.js': ''}};
+add('minimal api', api, []);
+add('every field of api', {...api, preset: 'api-books', meta: {title: 'x', seed: 2}, task: {mutants: [{file: 'src/service.js', find: 'module', replace: 'x'}],
+    killAtLeast: 1, forbid: ['only']}, constraints: {editable: ['tests/api.test.js'], timeoutMs: 3000}}, []);
+add('api without files', {schema: 'testlab-v1', module: 'api'}, ['files']);
+add('api without the model of the service', {...api, files: {'src/other.js': '', 'tests/api.test.js': ''}}, ['files']);
+add('api with a bad task', {...api, task: {killAtLeast: 1}}, ['task']);
+add('api without a test file', {...api, files: {'src/service.js': ''}}, ['files']);
+
 writeFileSync(new URL('schema-vectors.json', import.meta.url), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
 process.stdout.write(`${cases.length} cases\n`);

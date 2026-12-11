@@ -15,7 +15,7 @@
 
 /**
  * The unit testing workspace: the files of an exercise in tabs, run in the browser, and the report. Used by the filter
- * and by qtype_testlab.
+ * and by qtype_testlab, for the modules jest and api (the tests of a web service).
  *
  * @module     filter_testlab/jest/widget
  * @copyright  2026 Boban Blagojević
@@ -27,6 +27,7 @@ import Notification from 'core/notification';
 import {getStrings} from 'core/str';
 import {createEditor} from '../ui/editor';
 import {Sandbox} from './sandbox';
+import {mountTry} from './tryit';
 import {resultsContext, STRINGS} from './results';
 
 /** Pause after the last edit before watch mode runs again. */
@@ -96,6 +97,7 @@ const workspaceContext = (config, options, id) => {
         title: options.title || '',
         cancheck: !options.readOnly && !!(task.mutants || []).length,
         readonly: !!options.readOnly,
+        isapi: config.module === 'api',
         files: paths.map((path, i) => {
             const canedit = editable.includes(path);
             return {
@@ -114,7 +116,7 @@ const workspaceContext = (config, options, id) => {
  * Show the workspace in an element.
  *
  * @param {HTMLElement} element its content is replaced
- * @param {Object} config a testlab-v1 scenario of the module jest; hidden tests are not shown
+ * @param {Object} config a testlab-v1 scenario of the module jest or api; hidden tests are not shown
  * @param {Object} [options]
  * @param {string} [options.title]
  * @param {Object<string, string>} [options.files] what the student had before
@@ -133,6 +135,7 @@ export const mount = async(element, config, options = {}) => {
     const buttons = [...root.querySelectorAll('[data-action]')];
     const watch = root.querySelector('[data-region="watch"]');
     const sandbox = new Sandbox(root);
+    mountTry(root, config, sandbox, () => files());
     const editors = new Map();
     let timer = null;
     let running = false;

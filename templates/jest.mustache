@@ -11,6 +11,7 @@
     * title - optional, title of the exercise
     * cancheck - whether the tests can be checked against mutants
     * readonly - whether nothing can be run or changed
+    * isapi - whether the exercise is about a web service: a form for trying requests is added
     * files - path, index, first, locked, fixed (not for the student to change), content
 
     Example context (json):
@@ -19,6 +20,7 @@
         "title": "Shopping cart",
         "cancheck": true,
         "readonly": false,
+        "isapi": false,
         "files": [
             {"path": "tests/cart.test.js", "index": 0, "first": true, "locked": false, "fixed": false, "content": ""},
             {"path": "src/cart.js", "index": 1, "first": false, "locked": true, "fixed": true, "content": "export const a = 1;"}
@@ -54,6 +56,32 @@
             <input type="checkbox" data-region="watch"> {{#str}}watch, filter_testlab{{/str}}
         </label>
     </div>
+    {{#isapi}}
+    <details class="filter-testlab-try" data-region="try">
+        <summary>{{#str}}try_title, filter_testlab{{/str}}</summary>
+        <p class="text-muted small" data-region="hint"></p>
+        <div class="filter-testlab-tryform">
+            <div class="filter-testlab-tryline">
+                <select class="custom-select form-select" data-field="method" aria-label="{{#str}}try_method, filter_testlab{{/str}}">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                </select>
+                <input type="text" class="form-control" data-field="url" value="/" spellcheck="false" autocomplete="off"
+                       aria-label="{{#str}}try_url, filter_testlab{{/str}}">
+                <button type="button" class="btn btn-primary btn-sm" data-action="send">{{#str}}try_send, filter_testlab{{/str}}</button>
+                <button type="button" class="btn btn-link btn-sm" data-action="clear">{{#str}}try_clear, filter_testlab{{/str}}</button>
+            </div>
+            <label class="small" for="{{id}}-headers">{{#str}}try_headers, filter_testlab{{/str}}</label>
+            <textarea id="{{id}}-headers" class="form-control" rows="2" spellcheck="false" data-field="headers"></textarea>
+            <label class="small" for="{{id}}-body">{{#str}}try_body, filter_testlab{{/str}}</label>
+            <textarea id="{{id}}-body" class="form-control" rows="3" spellcheck="false" data-field="body"></textarea>
+        </div>
+        <div data-region="transcript" aria-live="polite"></div>
+    </details>
+    {{/isapi}}
     <div data-region="results" aria-live="polite"></div>
     {{/readonly}}
 </div>

@@ -38,6 +38,7 @@
     var MAX_TIMERS = 10000;
 
     var modules = new Map();
+    var builtins = Object.create(null); // Modules the framework itself offers, such as testlab/api.
     var counters = new Map(); // Coverage of the files that are measured, by path.
     var mocks = new WeakSet();
     var asymmetric = new WeakMap();
@@ -828,6 +829,9 @@
             var module = {exports: {}};
             cache.set(path, module);
             var require = function(specifier) {
+                if (typeof specifier === 'string' && specifier in builtins) {
+                    return builtins[specifier];
+                }
                 return load(resolve(path, specifier));
             };
             var args = [module, module.exports, require, esmFor(module.exports)];
@@ -1419,5 +1423,12 @@
         },
         cover: cover,
         start: start,
+        // For the scripts that extend the framework (service.js) before the files of the exercise run.
+        builtin: function(name, value) {
+            builtins[name] = value;
+        },
+        matcher: function(name, test) {
+            MATCHERS[name] = test;
+        },
     });
 })(globalThis);

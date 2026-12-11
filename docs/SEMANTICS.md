@@ -35,7 +35,7 @@ A JSON object of at most 256 KiB (UTF-8) with nesting of at most 32 levels.
 | `meta` | no | `title` (up to 200 code points), `seed` (whole number, 0 to 2^32-1) |
 | `program` | `design` (not `bva`, `table`, `pairwise`) | TL source (section 6), 1 to 20000 code points; its first function takes the inputs, with their names and in their order |
 | `inputs` | `design` (not `table`, `pairwise`) | 1 to 8 inputs `{name, type: "int", min, max}`; names `a-z 0-9 _`, all different |
-| `files` | `jest` | up to 16 files `src/*.js` and `tests/*.js`, at least one of each, up to 50000 code points |
+| `files` | `jest`, `api` | up to 16 files `src/*.js` and `tests/*.js`, at least one of each, up to 50000 code points |
 | `task` | no | object; content below |
 | `constraints` | no | object; content below |
 
@@ -50,6 +50,8 @@ module only for its type.
   - `table`: `conditions` (1-6 names), `actions` (1-6 `{name, when}`), both required; `impossible`, `form` (`table` or
     `graph`), `maxRules` 1-64. `when` and `impossible` are expressions over `c1` to `c6` (section 8.2).
   - `pairwise`: `parameters` (2-8 `{name, values}`, 2-6 values each), `maxCases` 1-200, both required.
+- `api` is the unit testing of a web service (section 10): it has the same `files`, `task` and `constraints` as `jest`, and
+  `files` must also have `src/service.js`, the model of the service.
 - `jest` files: at least one test file is `tests/*.test.js` or `tests/*.spec.js`; other files under `tests/` are helpers.
 - `jest` constraints: `editable` (paths that are in `files`), `timeoutMs` (100 to 10000).
 - `jest` task, every key optional: `mutants` (up to 20 changes), `equivalent` (up to 10 changes), `killAtLeast` (1 to the
@@ -244,7 +246,107 @@ Both engines give the same items with the same keys and the same runs cover the 
 
 ## 10. Service model and API client
 
-*Not specified yet (phase D).*
+The module `api` tests a simulated web service. It is the unit testing of section 5 with one more module for the tests to
+require: `testlab/api`, a built-in module of the framework (the other imports are still only the files of the exercise).
+The service has no network and no real time. It exists only inside the run, in memory, and every `createClient()` starts a
+new one from the seed of the model, so the tests do not depend on each other.
+
+Grading is the grading of `jest_suite` (section 5.5; the check of the question is `api_test`): the tests must pass on the
+model of the exercise and its equivalent variants and fail on the mutants. A mutant is a change of `src/service.js`, which
+is the model written as `module.exports = {...}`, so every property of the model below can be broken by a mutant.
+
+### 10.1 The client
+
+```js
+import model from '../src/service';
+import {createClient, validateSchema} from 'testlab/api';
+const client = createClient(model, {env: 'dev'});   // env is optional
+const res = await client.post('/books', {title: 'x'}, {headers: {'X-Key': 'k'}, query: {a: 1}});
+```
+
+- `client.get(url, options)`, `delete(url, options)`; `post`, `put`, `patch(url, body, options)`;
+  `client.request({method, url, query, headers, body})`. All return a promise. Options: `query` (an object, joined with the
+  query of the url) and `headers`.
+- A body that is an object or array is sent as JSON with `Content-Type: application/json`. A text body is sent as it is; it
+  is read as JSON only when its `Content-Type` says JSON.
+- `{{name}}` in the url, query, headers and body (also inside nested values) is replaced from `client.vars`; a variable that
+  is not set is an error. `client.setHeader(name, value)` sets a header for all requests, `client.clearHeaders()` removes
+  them. Header names are case insensitive.
+- `model.environments`: `{name: {baseUrl, vars}}`. With `env`, `client.vars` starts as the `vars` of the environment, and
+  an absolute url must start with its `baseUrl`; any other address is an error ("No network"). Without `env` only urls that
+  start with `/` are allowed.
+- `client.wait(ms)` moves the clock of the service (rate limit and the end of a token); `client.now()` reads it;
+  `client.reset()` returns the state to the seed and clears `client.history`.
+- The response: `status`, `statusText`, `ok` (2xx), `headers` (names in lower case), `body` (decoded JSON, or `undefined`
+  for 204), `text`, `json()` (a copy of the body; an error when there is none), `time` (virtual milliseconds), `method`,
+  `url`. `client.history` lists `{method, url, status, time}` of the requests.
+- The clock of the service starts at 0 and moves only by `latency` (default 10 ms) of every request and by `wait()`. It is
+  not the clock of `jest.useFakeTimers()`.
+- `expect(value).toMatchSchema(schema)` and `validateSchema(value, schema)` (a list of `{path, message}`, empty when the
+  value fits) check a value against the subset of JSON Schema in 10.3.
+
+A bad request of the test (unknown method, missing variable, address outside the service, body over 20000 characters) is an
+error thrown by the client, so the test fails; the service itself answers with a status.
+
+### 10.2 The model
+
+| Key | Meaning |
+|---|---|
+| `name` | text |
+| `basePath` | prefix of all routes, e.g. `/api/v1` |
+| `latency` | milliseconds every request takes (default 10) |
+| `created`, `removed` | status of a successful POST (default 201) and DELETE (default 204) |
+| `location` | whether POST answers with the header `location` (default true; `false` turns it off) |
+| `auth` | `{type: 'apikey', header, keys}` or `{type: 'bearer', login, ttl, users}` (below) |
+| `rateLimit` | `{max, window}`: at most `max` requests of one caller in each window of `window` ms of the clock |
+| `environments` | see 10.1 |
+| `resources` | `{name: {path, fields, seed, protect, admin, pageSize, maxLimit, methods}}` |
+
+A resource has the routes `path` (`GET` list, `POST`) and `path/:id` (`GET`, `PUT`, `PATCH`, `DELETE`); `methods` limits
+them. `id` is a whole number given by the service (the largest id plus 1; a seed record without one gets the next).
+`fields` is `{name: {type, required, secret, enum, minimum, maximum, minLength, maxLength, pattern}}`, with the rules of
+10.3. `secret` fields are stored but never sent. `seed` is the records at the start.
+
+Answers, in the order the service decides them:
+
+1. No route: 404 `not_found`. A body that is text: 415 `unsupported_media_type`, or 400 `bad_json` when the type says JSON.
+2. A method in `protect` without credentials: 401 `unauthorized` (header `www-authenticate`), or `token_expired`.
+3. Rate limit: 429 `rate_limited` with `retry-after` (seconds, rounded up) and `x-ratelimit-limit` and
+   `x-ratelimit-remaining` of 0. The answers of steps 4 to 7 carry the two `x-ratelimit-` headers. The caller is the key, the user, or
+   `anonymous`; requests that were refused with 401 are not counted.
+4. A method that the route does not have: 405 `method_not_allowed` with `allow`. A method in `admin` for a user whose role is
+   not `admin`: 403 `forbidden`.
+5. `GET` list: 200 `{items, page, limit, total, pages}` with the header `x-total-count`. Query: `page` (from 1), `limit` (1 to
+   `maxLimit`, default `pageSize`, at most 100), `sort` (a field, `-` in front for descending), and any field name as an
+   equality filter; anything else is 400 `bad_query`.
+6. `GET` item 200; `POST` 201 (`created`) with `location`; `PUT` (all required fields, replaces the record) and `PATCH`
+   (only the fields sent) 200; `DELETE` 204 (`removed`). An unknown id is 404 `not_found`.
+7. The body of a write must be an object (400 `bad_request`) that fits the fields: otherwise 422 `validation` and
+   `error.fields` `{field: message}` with the first message of each field. A field that is not declared is "is not allowed";
+   `id` is "cannot be set".
+
+Every error has the body `{error: {code, message}}`.
+
+Authentication: `apikey` reads the header `header` (default `x-api-key`) and takes the keys of `keys` (a list or an object).
+`bearer` has `POST login` (default `/login`) with `{username, password}` that gives 200 `{token}` (and `expiresIn` with
+`ttl`), 400 for a body without the two, 401 `bad_credentials` for a wrong pair; `users` is `{name: password}` or
+`{name: {password, role}}` (role `user` by default). The token goes in `Authorization: Bearer <token>`; it is valid for `ttl`
+ms of the clock of the service (without `ttl` it does not end). A token is `tok_`, a text made from the number of logins so far, and the user name, so tokens are the same in every run.
+
+### 10.3 Schemas
+
+`validateSchema` and the validation of the fields know: `type` (`string`, `integer`, `number`, `boolean`, `object`, `array`,
+`null`, or a list of them), `enum`, `minimum`, `maximum`, `minLength`, `maxLength` (in code points), `pattern` (a JavaScript
+regular expression, not anchored), `required`, `properties`, `additionalProperties: false`, `items`, `minItems`, `maxItems`.
+Other keywords are ignored. The messages are `must be <type>`, `must be one of <enum>`, `must be at least N`,
+`must be at most N`, `must have at least N characters` / `items`, `must have at most N characters` / `items`,
+`must match <pattern>`, `is required` and `is not allowed`. Paths are written `$.items[0].name`.
+
+### 10.4 Not done
+
+Real HTTP, redirects, cookies, content negotiation other than JSON, `HEAD` and `OPTIONS` (the client accepts the names, the
+service answers 405), sessions of several users at once other than by several clients, and the record of requests as a
+collection that is run in order (the tests are JavaScript, so a collection is a test).
 
 ## 11. Page model, web driver and virtual time
 

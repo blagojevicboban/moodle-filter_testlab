@@ -32,6 +32,7 @@ export const sources = {
     build: read('../../runtime/build.js'),
     cover: read('../../runtime/cover.js'),
     jest: read('../../runtime/jest.js'),
+    service: read('../../runtime/service.js'),
 };
 
 export const grade = (check, config, files = {}) => JSON.parse(execFileSync(process.execPath, [path('../../runtime/host.js')],
