@@ -46,20 +46,27 @@
      * @param {Function} transform of transform.js
      * @param {object} acorn
      * @param {Object<string, string>} files path => source
+     * @param {object} [cover] cover.js, to measure the coverage of the files under src/
      * @returns {{scripts: {path: string, code: string}[], errors: {file: string, message: string}[]}}
      */
-    var prepare = function(transform, acorn, files) {
+    var prepare = function(transform, acorn, files, cover) {
         var scripts = [];
         var errors = [];
         Object.keys(files).sort().forEach(function(path) {
-            var done = transform(acorn, files[path]);
+            var counted = cover && path.indexOf('src/') === 0 ? cover.instrument(acorn, files[path]) : null;
+            var done = transform(acorn, counted ? counted.code : files[path]);
             if (done.error) {
                 errors.push({file: path, message: done.error});
                 return;
             }
             var params = path.indexOf('tests/') === 0 ? TEST_PARAMS : SRC_PARAMS;
+            if (counted) {
+                params += ', ' + cover.counter;
+            }
+            var register = counted ? '__testlab.cover(' + JSON.stringify(path) + ', ' + JSON.stringify(counted.statements)
+                + ', ' + JSON.stringify(counted.branches) + ');\n' : '';
             // A block of its own lets a file declare names like the parameters.
-            scripts.push({path: path, code: '__testlab.define(' + JSON.stringify(path) + ', function(' + params
+            scripts.push({path: path, code: register + '__testlab.define(' + JSON.stringify(path) + ', function(' + params
                 + ') {\n\'use strict\';\n{\n' + done.code + '\n}\n});'});
         });
         return {scripts: scripts, errors: errors};
@@ -140,13 +147,24 @@
         return empty ? 'noassert' : '';
     };
 
+    // Whether the run took at least so many percent of the branches of the code.
+    var coversBranches = function(report, percent) {
+        var covered = 0;
+        var total = 0;
+        (report.coverage || []).forEach(function(file) {
+            covered += file.branches[0];
+            total += file.branches[1];
+        });
+        return covered * 100 >= percent * total;
+    };
+
     /**
      * Grade the tests of a student: they must pass on the correct code and on its equivalent variants, and the mark is
      * the share of the mutants to kill that they killed.
      *
      * @param {object} config
      * @param {Object<string, string>} files the merged files
-     * @param {Function} run async (files, timeoutMs) => report
+     * @param {Function} run async (files, timeoutMs, coverage) => report
      * @returns {Promise<object>}
      */
     var judgeSuite = async function(config, files, run) {
@@ -156,9 +174,13 @@
         var needed = task.killAtLeast || mutants.length;
         var result = {check: 'jest_suite', fraction: 0, reason: '', killed: 0, mutants: mutants.length, needed: needed,
             killedlist: [], report: null};
-        var reference = await run(files, timeout);
+        // Only the correct code is measured: the variants are there to be told apart.
+        var reference = await run(files, timeout, true);
         result.report = reference;
         result.reason = objection(reference, task.forbid || ['only', 'skip']);
+        if (!result.reason && task.minBranchCoverage && !coversBranches(reference, task.minBranchCoverage)) {
+            result.reason = 'coverage';
+        }
         if (result.reason) {
             return result;
         }

@@ -221,3 +221,76 @@
 .filter-testlab-graph text {
     font-size: 0.875rem;
 }
+
+.filter-testlab-covmark {
+    display: inline-block;
+    min-width: 1rem;
+    margin-left: 0.5rem;
+    font-weight: 700;
+}
+
+.filter-testlab-line-hit {
+    background: #e3f4e6;
+}
+
+.filter-testlab-line-part {
+    background: #fdf0cc;
+}
+
+.filter-testlab-line-miss {
+    background: #fbe3e0;
+}
+
+.filter-testlab-cfg {
+    margin-right: 1rem;
+    vertical-align: top;
+}
+
+.filter-testlab-cfg rect {
+    fill: #fff;
+    stroke: #343a40;
+}
+
+.filter-testlab-cfg rect.filter-testlab-node-decision {
+    stroke-width: 2.5;
+}
+
+.filter-testlab-cfg rect.filter-testlab-hit {
+    fill: #e3f4e6;
+    stroke: #1e6b30;
+}
+
+.filter-testlab-cfg rect.filter-testlab-miss {
+    fill: #fbe3e0;
+    stroke: #b02a1b;
+    stroke-dasharray: 5 3;
+}
+
+.filter-testlab-cfg path {
+    fill: #6c757d;
+}
+
+.filter-testlab-cfg path.filter-testlab-edge {
+    fill: none;
+    stroke: #6c757d;
+    stroke-width: 1.5;
+}
+
+.filter-testlab-cfg path.filter-testlab-edge.filter-testlab-hit {
+    stroke: #1e6b30;
+    stroke-width: 2.5;
+}
+
+.filter-testlab-cfg path.filter-testlab-edge.filter-testlab-miss {
+    stroke: #b02a1b;
+    stroke-dasharray: 5 3;
+}
+
+.filter-testlab-cfg text {
+    font-family: monospace;
+    font-size: 0.75rem;
+}
+
+.filter-testlab-coverage caption {
+    caption-side: top;
+}

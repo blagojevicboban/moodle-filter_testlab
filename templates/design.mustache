@@ -10,10 +10,12 @@
     * id - unique prefix of the element ids
     * title, spec - optional, title and specification
     * readonly - whether nothing can be changed
-    * cases - test cases are written (mutants, boundary values)
+    * cases - test cases are written (mutants, boundary values, coverage)
+    * expect - whether a test case has an expected result
+    * coverage - the program is shown with its control flow graph
     * bva, table, graph, pairwise - the kind of exercise
     * hidden - the program cannot be seen
-    * hasprogram, lines - the program under test, one object with text for every line
+    * hasprogram, lines - the program under test, one object with number and text for every line
     * inputs, classes - name, min, max
     * conditions - name, key
     * actions - name, index, key
@@ -28,7 +30,9 @@
         "spec": "Orders of 1000 and more get 15% off.",
         "cases": true,
         "hasprogram": true,
-        "lines": [{"text": "fn discount(total) {"}, {"text": "    return total;"}, {"text": "}"}],
+        "lines": [{"number": 1, "text": "fn discount(total) {"}, {"number": 2, "text": "    return total;"},
+            {"number": 3, "text": "}"}],
+        "expect": true,
         "inputs": [{"name": "total", "min": 0, "max": 100000}],
         "maxtests": 8,
         "canrun": true,
@@ -49,10 +53,15 @@
     <div class="filter-testlab-heading">{{#str}}section_program, filter_testlab{{/str}}</div>
     <ol class="filter-testlab-code filter-testlab-numbered">
         {{#lines}}
-        <li><code>{{text}}</code></li>
+        <li data-source-line="{{number}}"><code>{{text}}</code>
+            <span class="filter-testlab-covmark" data-mark></span></li>
         {{/lines}}
     </ol>
     {{/hasprogram}}
+    {{#coverage}}
+    <div class="filter-testlab-heading">{{#str}}design_cfg, filter_testlab{{/str}}</div>
+    <div class="filter-testlab-graphbox" data-region="cfg"></div>
+    {{/coverage}}
 
     {{#bva}}
     <p class="filter-testlab-note">{{#str}}design_classeshelp, filter_testlab{{/str}}</p>
@@ -75,7 +84,9 @@
                     {{#inputs}}
                     <th scope="col"><code>{{name}}</code></th>
                     {{/inputs}}
+                    {{#expect}}
                     <th scope="col">{{#str}}design_expected, filter_testlab{{/str}}</th>
+                    {{/expect}}
                     <th scope="col">{{#str}}design_actual, filter_testlab{{/str}}</th>
                     <th scope="col"></th>
                     <th scope="col"></th>
@@ -89,8 +100,10 @@
             {{#inputs}}
             <td><input type="text" inputmode="numeric" class="form-control form-control-sm" data-input aria-label="{{name}}"></td>
             {{/inputs}}
+            {{#expect}}
             <td><input type="text" class="form-control form-control-sm" data-expect
                        aria-label="{{#str}}design_expected, filter_testlab{{/str}}"></td>
+            {{/expect}}
             <td><code data-actual></code></td>
             <td><span data-status></span></td>
             <td><button type="button" class="btn btn-link btn-sm"

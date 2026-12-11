@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Test design and unit testing exercises are
- * interactive, the other modules are still read only.
+ * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Test design, coverage and unit testing
+ * exercises are interactive, the other modules are still read only.
  *
  * An embed has data-config (a scenario in JSON) or data-preset (a ready exercise).
  *
@@ -102,11 +102,11 @@ const context = async(config) => {
 const show = async(element) => {
     element.setAttribute('data-testlab-ready', '1');
     const {config, errors} = readEmbed(element);
-    if (config && config.module === 'design') {
+    if (config && (config.module === 'design' || config.module === 'coverage')) {
         const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
         const own = (config.task || {}).spec;
         await mountDesign(element, config, {
-            title: (config.meta && config.meta.title) || await getString(presetKey || 'module_design', component),
+            title: (config.meta && config.meta.title) || await getString(presetKey || `module_${config.module}`, component),
             spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
             canCheck: true,
         });

@@ -164,7 +164,34 @@ export const probes = (program, inputs, seed) => {
 
 /**
  * The mutants of an exercise: those that differ from the program on some probe, at most so many, chosen with the seed
- * and kept in the order of the source.
+ * and kept in the order of the source. The variants that differ on none are given as equivalent.
+ *
+ * @param {Array<Object>} program
+ * @param {Array<{min: number, max: number}>} inputs
+ * @param {number} count
+ * @param {number} seed
+ * @returns {{mutants: Array<Object>, equivalent: Array<Object>}} items as variants()
+ */
+export const analyse = (program, inputs, count, seed) => {
+    const tries = probes(program, inputs, seed);
+    const expected = tries.map((args) => run(program, args));
+    const alive = [];
+    const equivalent = [];
+    variants(program).forEach((mutant) => {
+        const differs = tries.some((args, i) => run(mutant.program, args) !== expected[i]);
+        (differs ? alive : equivalent).push(mutant);
+    });
+    const order = alive.map((mutant, i) => i);
+    const prng = createPrng(seed);
+    for (let i = order.length - 1; i > 0; i--) {
+        const j = prng.between(0, i);
+        [order[i], order[j]] = [order[j], order[i]];
+    }
+    return {mutants: order.slice(0, count).sort((a, b) => a - b).map((i) => alive[i]), equivalent};
+};
+
+/**
+ * The mutants of analyse().
  *
  * @param {Array<Object>} program
  * @param {Array<{min: number, max: number}>} inputs
@@ -172,15 +199,4 @@ export const probes = (program, inputs, seed) => {
  * @param {number} seed
  * @returns {Array<Object>} as variants()
  */
-export const mutants = (program, inputs, count, seed) => {
-    const tries = probes(program, inputs, seed);
-    const expected = tries.map((args) => run(program, args));
-    const alive = variants(program).filter((mutant) => tries.some((args, i) => run(mutant.program, args) !== expected[i]));
-    const order = alive.map((mutant, i) => i);
-    const prng = createPrng(seed);
-    for (let i = order.length - 1; i > 0; i--) {
-        const j = prng.between(0, i);
-        [order[i], order[j]] = [order[j], order[i]];
-    }
-    return order.slice(0, count).sort((a, b) => a - b).map((i) => alive[i]);
-};
+export const mutants = (program, inputs, count, seed) => analyse(program, inputs, count, seed).mutants;

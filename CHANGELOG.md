@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (2026-12-11)
+
+White box testing.
+
+- Coverage exercises: statements, branches, conditions, paths and definition-use pairs of a TL program, with the control
+  flow graph and the covered lines in colour. Four ready exercises.
+- Test design with mutants shows the mutation score and the equivalent mutants.
+- Unit testing shows the statement and branch coverage of the files under `src/`; `minBranchCoverage` of the `jest` task
+  asks for a share of the branches.
+
 ## 0.3.0 (2026-12-11)
 
 Test design is interactive.

@@ -9,5 +9,6 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
 - [x] Faza B (0.3.0): TL, generator mutanata, dizajn testova (klase i granice, tabela, graf, parovi, mutanti).
       Posle faze B, po potrebi: vizuelno crtanje grafa (sada se piše izraz, graf se crta iz njega), vizuelni uređivač
       pitanja, prevod naziva uslova i parametara u presetima.
-- [ ] Faza C (0.4.0): graf toka kontrole, pokrivenost, mutaciono testiranje.
+- [x] Faza C (0.4.0): graf toka kontrole, pokrivenost, mutaciono testiranje, pokrivenost JavaScripta.
+      Posle faze C, po potrebi: generator mutanata za JavaScript, pokrivenost jednog testa po jednog.
 - [ ] Faza D-H: veb servisi, veb aplikacije, opterećenje, dokumenta, 1.0.0.

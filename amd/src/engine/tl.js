@@ -346,12 +346,33 @@ const COMPARE = {
  *
  * @param {Array<Object>} program from parse()
  * @param {number[]} args one signed 32-bit integer for every parameter
+ * @param {Set<string>} [hits] receives the keys of what the run covers; the program must come from coverage.instrument()
  * @returns {string} the outcome: the value in JSON, or error:code
  */
-export const run = (program, args) => {
+export const run = (program, args, hits) => {
     const byName = new Map(program.map((f) => [f.name, f]));
     let steps = 0;
     let calls = 0;
+    // The line that last set each variable of the running call.
+    let defs = new Map();
+    // The decisions of the function under test, null once a loop ran twice.
+    let path = [];
+    const outcome = (kind, id, value) => {
+        if (hits) {
+            hits.add(`${kind}${id}${value ? 'T' : 'F'}`);
+        }
+    };
+    const used = (name, line) => {
+        if (hits) {
+            hits.add(`d${name}:${defs.get(name)}:${line}`);
+        }
+    };
+    const decide = (node, value) => {
+        outcome('b', node.s, value);
+        if (path && calls === 1) {
+            path.push({s: node.s, value: !!value});
+        }
+    };
     const tick = () => {
         if (++steps > MAX_STEPS) {
             fail('step_limit');
@@ -359,12 +380,23 @@ export const run = (program, args) => {
     };
 
     const evaluate = (node, scope) => {
+        const value = compute(node, scope);
+        if (node.c !== undefined && typeof value === 'number') {
+            outcome('k', node.c, value);
+        }
+        return value;
+    };
+
+    const compute = (node, scope) => {
         tick();
         switch (node.t) {
             case 'num':
                 return node.value;
-            case 'var':
-                return lookup(scope, node.name);
+            case 'var': {
+                const found = lookup(scope, node.name);
+                used(node.name, node.line);
+                return found;
+            }
             case 'arr':
                 if (node.items.length > MAX_ITEMS) {
                     fail('array_limit');
@@ -416,39 +448,60 @@ export const run = (program, args) => {
         return undefined;
     };
 
+    const assign = (node, scope, value) => {
+        scope.set(node.name, value);
+        defs.set(node.name, node.line);
+    };
+
     const execute = (node, scope) => {
         tick();
+        if (hits) {
+            hits.add(`s${node.s}`);
+        }
         switch (node.t) {
             case 'ret':
                 return evaluate(node.value, scope);
             case 'let':
-                scope.set(node.name, evaluate(node.value, scope));
+                assign(node, scope, evaluate(node.value, scope));
                 break;
             case 'set':
                 lookup(scope, node.name);
-                scope.set(node.name, evaluate(node.value, scope));
+                assign(node, scope, evaluate(node.value, scope));
                 break;
             case 'seti': {
                 // Arrays are values: changing one never changes another variable.
                 const items = array(lookup(scope, node.name)).slice();
+                used(node.name, node.line);
                 const at = index(items, int(evaluate(node.at, scope)));
                 items[at] = int(evaluate(node.value, scope));
-                scope.set(node.name, items);
+                assign(node, scope, items);
                 break;
             }
-            case 'if':
-                if (int(evaluate(node.cond, scope))) {
+            case 'if': {
+                const yes = int(evaluate(node.cond, scope));
+                decide(node, yes);
+                if (yes) {
                     return block(node.then, scope);
                 }
                 return node.other ? block(node.other, scope) : undefined;
-            default:
-                while (int(evaluate(node.cond, scope))) {
+            }
+            default: {
+                let yes = int(evaluate(node.cond, scope));
+                decide(node, yes);
+                let rounds = 0;
+                while (yes) {
                     const result = block(node.body, scope);
                     if (result !== undefined) {
                         return result;
                     }
                     tick();
+                    yes = int(evaluate(node.cond, scope));
+                    outcome('b', node.s, yes);
+                    if (yes && ++rounds && calls === 1) {
+                        path = null;
+                    }
                 }
+            }
         }
         return undefined;
     };
@@ -457,7 +510,10 @@ export const run = (program, args) => {
         if (++calls > MAX_CALLS) {
             fail('depth_limit');
         }
+        const outer = defs;
+        defs = new Map(f.params.map((param) => [param, f.line]));
         const result = block(f.body, new Map(f.params.map((param, i) => [param, values[i]])));
+        defs = outer;
         calls--;
         return result === undefined ? fail('no_return') : result;
     };
@@ -466,7 +522,11 @@ export const run = (program, args) => {
         if (args.length !== program[0].params.length) {
             fail('arguments');
         }
-        return JSON.stringify(call(program[0], args));
+        const result = JSON.stringify(call(program[0], args));
+        if (hits && path) {
+            hits.add(`p${path.map(({s, value}) => `${s}${value ? 'T' : 'F'}`).join('')}`);
+        }
+        return result;
     } catch (e) {
         if (!(e instanceof TlError)) {
             throw e;

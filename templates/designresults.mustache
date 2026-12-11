@@ -9,7 +9,7 @@
     Context variables required for this template:
     * full - whether it gets the full mark
     * score - the mark in words
-    * lines - ok, text
+    * lines - ok, info (neither right nor wrong), text
 
     Example context (json):
     {
@@ -22,7 +22,7 @@
     <div class="{{#full}}filter-testlab-pass{{/full}}{{^full}}filter-testlab-fail{{/full}}">{{score}}</div>
     <ul>
         {{#lines}}
-        <li class="{{#ok}}filter-testlab-pass{{/ok}}{{^ok}}filter-testlab-fail{{/ok}}">{{text}}</li>
+        <li class="{{#info}}filter-testlab-note{{/info}}{{^info}}{{#ok}}filter-testlab-pass{{/ok}}{{^ok}}filter-testlab-fail{{/ok}}{{/info}}">{{text}}</li>
         {{/lines}}
     </ul>
 </div>

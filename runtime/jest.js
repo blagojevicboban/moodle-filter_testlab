@@ -38,6 +38,7 @@
     var MAX_TIMERS = 10000;
 
     var modules = new Map();
+    var counters = new Map(); // Coverage of the files that are measured, by path.
     var mocks = new WeakSet();
     var asymmetric = new WeakMap();
 
@@ -833,6 +834,8 @@
             if (path.indexOf('tests/') === 0) {
                 args = args.concat([globals.describe, globals.test, globals.test, expect, jestFor(path),
                     globals.beforeEach, globals.afterEach, globals.beforeAll, globals.afterAll]);
+            } else if (counters.has(path)) {
+                args.push(counters.get(path).counter);
             }
             try {
                 modules.get(path).apply(module.exports, args);
@@ -1327,6 +1330,52 @@
 
     var result = '';
 
+    // The counters of one file; a file sees only its own, a test file none.
+    var cover = function(path, statements, branches) {
+        var ran = new Uint8Array(statements.length);
+        var taken = new Uint8Array(branches.length);
+        counters.set(path, {statements: statements, branches: branches, ran: ran, taken: taken,
+            counter: Object.freeze({
+                s: function(i) {
+                    ran[i] = 1;
+                },
+                a: function(i) {
+                    taken[i] = 1;
+                },
+                b: function(i, value) {
+                    taken[i] = 1;
+                    return value;
+                },
+                t: function(yes, no, value) {
+                    taken[value ? yes : no] = 1;
+                    return value;
+                },
+            })});
+    };
+
+    // What of the measured files ran: [covered, total] and the lines where something did not.
+    var coverage = function() {
+        return Array.from(counters.keys()).sort().map(function(path) {
+            var file = counters.get(path);
+            var missed = new Set();
+            var count = function(lines, hits) {
+                var covered = 0;
+                lines.forEach(function(line, i) {
+                    if (hits[i]) {
+                        covered++;
+                    } else {
+                        missed.add(line);
+                    }
+                });
+                return [covered, lines.length];
+            };
+            return {file: path, statements: count(file.statements, file.ran), branches: count(file.branches, file.taken),
+                lines: Array.from(missed).sort(function(a, b) {
+                    return a - b;
+                })};
+        });
+    };
+
     var start = function(options, done) {
         delete global.__testlab;
         // Defined before any file runs, so that no file can put its own report there.
@@ -1342,6 +1391,9 @@
                 report[{pass: 'passed', fail: 'failed', skip: 'skipped'}[t.status]]++;
             });
             report.logs = logs;
+            if (counters.size) {
+                report.coverage = coverage();
+            }
             result = JSON.stringify(report);
             if (done) {
                 done(result);
@@ -1365,6 +1417,7 @@
         define: function(path, factory) {
             modules.set(path, factory);
         },
+        cover: cover,
         start: start,
     });
 })(globalThis);

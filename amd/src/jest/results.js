@@ -22,7 +22,8 @@
  */
 
 /** Why a test suite gets no mark, as string keys. */
-export const REASONS = ['timeout', 'error', 'only', 'skip', 'notests', 'failing', 'noassert', 'equivalent', 'setup'];
+export const REASONS = ['timeout', 'error', 'only', 'skip', 'notests', 'failing', 'noassert', 'equivalent', 'setup',
+    'coverage'];
 
 /** The strings the results need. */
 export const STRINGS = ['result_summary', 'result_passed', 'result_failed', 'result_skipped', 'result_timeout',
@@ -55,6 +56,13 @@ export const resultsContext = ({report, grade}, str) => {
         errors: report.errors,
         haslogs: report.logs.length > 0,
         logs: report.logs.join('\n'),
+        hascoverage: !!(report.coverage || []).length,
+        coverage: (report.coverage || []).map(({file, statements, branches, lines}) => ({
+            file,
+            statements: `${statements[0]}/${statements[1]}`,
+            branches: `${branches[0]}/${branches[1]}`,
+            lines: lines.join(', '),
+        })),
         grade: null,
     };
     if (grade) {

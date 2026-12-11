@@ -153,5 +153,25 @@ add('one parameter', {...bare, task: {...pairs, parameters: [pairs.parameters[0]
 add('one value', {...bare, task: {...pairs, parameters: [pairs.parameters[0], {name: 'b', values: ['1']}]}}, ['task']);
 add('pairs without maxCases', {...bare, task: {kind: 'pairwise', parameters: pairs.parameters}}, ['task']);
 
+// Coverage, and the branch coverage a test suite needs.
+const covered = {...design, module: 'coverage', task: {criterion: 'statements', maxTests: 3}};
+add('coverage', covered, []);
+add('coverage with every field', {...covered, preset: 'coverage-branches', meta: {title: 'x'},
+    task: {criterion: 'defuse', target: 80, maxTests: 3, spec: 'Returns its input.'}}, []);
+add('coverage without anything', {schema: 'testlab-v1', module: 'coverage'}, ['program', 'inputs', 'task']);
+add('coverage of a program that does not parse', {...covered, program: 'fn f(x) { return x }'}, ['program']);
+const badCoverage = (name, change) => add(name, {...covered, task: {...covered.task, ...change}}, ['task']);
+badCoverage('an unknown criterion', {criterion: 'lines'});
+badCoverage('no branches to cover', {criterion: 'branches'});
+badCoverage('a target of nothing', {target: 0});
+badCoverage('a target over 100', {target: 101});
+badCoverage('too many test cases', {maxTests: 201});
+badCoverage('an unknown key of coverage', {mutants: 1});
+add('too many paths', {...covered, program: `fn f(x) { ${'if (x > 1) { x = 1; } '.repeat(7)}return x; }`,
+    task: {criterion: 'paths', maxTests: 3}}, ['task']);
+add('branch coverage of a suite', {...jest, task: {minBranchCoverage: 80}}, []);
+badTask('branch coverage over 100', {minBranchCoverage: 101});
+badTask('branch coverage of nothing', {minBranchCoverage: 0});
+
 writeFileSync(new URL('schema-vectors.json', import.meta.url), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
 process.stdout.write(`${cases.length} cases\n`);

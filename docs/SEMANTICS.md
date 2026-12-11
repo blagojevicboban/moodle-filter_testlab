@@ -67,8 +67,8 @@ then `schema`, `module`, `unknown_key`, `preset`, `meta`, `title`, `seed`, `prog
 ## 5. The mini test framework (`runtime/`)
 
 Plain scripts without imports and without the DOM, the same in the browser and on the CodeLab runner:
-`jest.js` (the framework), `transform.js` (one file to a CommonJS module), `build.js` (mutants and grading), `host.js`
-(the program of the runner).
+`jest.js` (the framework), `transform.js` (one file to a CommonJS module), `cover.js` (coverage), `build.js` (mutants
+and grading), `host.js` (the program of the runner).
 
 ### 5.1 Files and modules
 
@@ -107,8 +107,15 @@ use the UTC methods of `Date`.
 ### 5.4 Report
 
 `{passed, failed, skipped, only, skip, errors: [{file, message}], logs, tests: [{file, name, status, assertions,
-message?, expected?, received?}]}`; `status` is `pass`, `fail` or `skip`, `name` joins the `describe` names and the test
+message?, expected?, received?}], coverage?}`; `status` is `pass`, `fail` or `skip`, `name` joins the `describe` names and the test
 name with ` > `. A run that did not end has `timeout: true`.
+
+`coverage` is there when the files under `src/` were measured: a run in the browser and the run on the correct code when
+grading. For every such file, also one that nothing imported: `{file, statements: [covered, total], branches:
+[covered, total], lines}`, `lines` being those with something that did not run. A statement counts when it starts; the
+body of an arrow function written as an expression is a statement too. Branches are both outcomes of `if` and `?:`,
+every `case`, and every operand of `&&`, `||` and `??`. Loops and default values are not branches. Test files cannot
+reach the counters.
 
 ### 5.5 Grading
 
@@ -116,6 +123,8 @@ name with ` > `. A run that did not end has `timeout: true`.
 
 1. On the files with the tests of the student: no mark when the run times out or a file has an error, when `only` or
    `skip` is used (see `forbid`), when there is no test, a test fails, or a passed test made no assertion.
+   With `minBranchCoverage`, also no mark when fewer than that many percent of the branches of all files under `src/`
+   ran.
 2. No mark when a test fails on an equivalent variant.
 3. A mutant is killed when a test fails on it, a file does not load, or the run times out.
 4. The mark is `min(killed, killAtLeast) / killAtLeast`.
@@ -188,6 +197,8 @@ The response is one object; only what the kind needs is read, at most 200 rows. 
 case does not count when an input is not a whole number in its range, when `expect` differs from the outcome of the
 program (a `bva` task without a program does not check it), or when it is over `maxTests`.
 
+- `mutation_kill`: the report also gives the share of mutants killed in percent and the equivalent ones, the variants
+  of section 7 that no probe told apart.
 - `mutation_kill`: a mutant is killed when the outcome of a counting test case differs. The mark is
   `min(killed, killAtLeast) / killAtLeast`, where `killAtLeast` is at most the number of mutants made.
 - `bva`: the boundary values of an input are the first and last number of every class. For the inputs of `partitions`:
@@ -210,9 +221,26 @@ characters. The combinations of the conditions for which `impossible` is false a
 `{rows: [[value index, ..], ..]}`. The mark is the share of pairs of values of two parameters that appear together in
 one of the first `maxCases` complete rows.
 
-## 9. Coverage
+## 9. Coverage of a TL program
 
-*Not specified yet (phase C).*
+A scenario of the module `coverage` has `program`, `inputs` and `task: {criterion, target?, maxTests, spec?}`. The
+response is `{tests: [{in: [..]}]}`: no expected results. A test case counts when its inputs are in range and it is
+among the first `maxTests`. A run that ends with an error covers what it ran.
+
+| `criterion` | What there is to cover |
+|---|---|
+| `statements` | every `let`, `=`, `[ ]=`, `if`, `while` and `return` of every function |
+| `branches` | both outcomes of every `if` and `while`; for `while` also the check after a round |
+| `conditions` | both values of every condition of an `if` or `while`: the operands of `&&`, `||` and `!`. A number is not a condition, and one that is not evaluated covers nothing |
+| `paths` | every sequence of outcomes of the decisions of the first function up to a `return`, with every loop run no or one time. A run that stops with an error or goes round a loop twice follows none of these. Decisions of called functions are not part of the path. At most 64 paths, else the criterion cannot be asked for |
+| `defuse` | every pair of a line that gives a variable its value (a parameter is set on the line of its function) and a line that reads it with no other value in between, per function; `a[i] = v` reads and sets `a` |
+
+Paths and pairs are found from the source, so some of them may be impossible; `target` is then below 100. The scenario is
+not valid when the program has nothing of the criterion. With `needed` = `target` percent (default 100) of the items,
+rounded up, the mark is `min(covered, needed) / needed`.
+
+Both engines give the same items with the same keys and the same runs cover the same ones;
+`tests/fixtures/design-vectors.json` checks them.
 
 ## 10. Service model and API client
 

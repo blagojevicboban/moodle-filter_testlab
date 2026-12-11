@@ -12,6 +12,7 @@
     * tests - name, status, state (pass, fail, skip), message, note, hasdiff, expected, received
     * haserrors, errors - file and message of files that could not run
     * haslogs, logs - what the files wrote to the console
+    * hascoverage, coverage - file, statements and branches (covered/total), lines not covered
     * grade - optional, full, text, mutants (killed, text)
 
     Example context (json):
@@ -25,6 +26,8 @@
         ],
         "haserrors": false,
         "haslogs": false,
+        "hascoverage": true,
+        "coverage": [{"file": "src/cart.js", "statements": "3/3", "branches": "1/2", "lines": "4"}],
         "grade": {"full": false, "text": "Killed 1 of 2 mutants.", "mutants": [{"killed": true, "text": "Mutant 1: killed"}]}
     }
 }}
@@ -65,6 +68,31 @@
         </li>
         {{/tests}}
     </ul>
+    {{#hascoverage}}
+    <div class="table-responsive">
+        <table class="table table-sm filter-testlab-coverage">
+            <caption class="filter-testlab-heading">{{#str}}result_coverage, filter_testlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}result_coverage_file, filter_testlab{{/str}}</th>
+                    <th scope="col">{{#str}}result_coverage_statements, filter_testlab{{/str}}</th>
+                    <th scope="col">{{#str}}result_coverage_branches, filter_testlab{{/str}}</th>
+                    <th scope="col">{{#str}}result_coverage_lines, filter_testlab{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#coverage}}
+                <tr>
+                    <th scope="row"><code>{{file}}</code></th>
+                    <td>{{statements}}</td>
+                    <td>{{branches}}</td>
+                    <td>{{lines}}</td>
+                </tr>
+                {{/coverage}}
+            </tbody>
+        </table>
+    </div>
+    {{/hascoverage}}
     {{#haslogs}}
     <div class="filter-testlab-heading">{{#str}}result_logs, filter_testlab{{/str}}</div>
     <pre class="filter-testlab-code">{{logs}}</pre>

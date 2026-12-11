@@ -24,7 +24,8 @@
  */
 
 import {parse, run} from './tl';
-import {mutants} from './mutate';
+import {analyse as mutate} from './mutate';
+import {analyse as cover, CRITERIA} from './coverage';
 import {parseBool, evalBool} from './bool';
 
 /** Most test cases, rules or rows of a response that are read. */
@@ -72,7 +73,8 @@ export const checkTests = (config, program, tests, max) => {
         }
         counted++;
         const actual = program ? run(program, args) : null;
-        const status = actual === null || isExpected(test.expect, actual) ? 'ok' : 'wrong';
+        // For coverage only the inputs matter.
+        const status = actual === null || config.module === 'coverage' || isExpected(test.expect, actual) ? 'ok' : 'wrong';
         return {args, status, actual};
     });
 };
@@ -89,7 +91,9 @@ const gradeMutation = (config, response) => {
     const task = config.task || {};
     const tests = checkTests(config, program, response.tests, task.maxTests || MAX_ROWS);
     const good = tests.filter((test) => test.status === 'ok');
-    const made = mutants(program, config.inputs, task.mutants || 10, (config.meta && config.meta.seed) || 0);
+    const {mutants: made, equivalent} = mutate(program, config.inputs, task.mutants || 10,
+        (config.meta && config.meta.seed) || 0);
+    const describe = ({line, kind, from, to}) => ({line, kind, from, to});
     const killedlist = made.map((mutant) => good.some((test) => run(mutant.program, test.args) !== test.actual));
     const killed = killedlist.filter(Boolean).length;
     const needed = Math.min(task.killAtLeast || made.length, made.length);
@@ -99,7 +103,41 @@ const gradeMutation = (config, response) => {
         killed,
         needed,
         killedlist,
-        mutants: made.map(({line, kind, from, to}) => ({line, kind, from, to})),
+        mutants: made.map(describe),
+        equivalent: equivalent.map(describe),
+    };
+};
+
+/**
+ * Test cases that must cover the program.
+ *
+ * @param {Object} config
+ * @param {Object} response
+ * @returns {Object} with the share of every criterion in summary and what the task still misses
+ */
+const gradeCoverage = (config, response) => {
+    const {criterion, target = 100, maxTests} = config.task;
+    const {program, items} = cover(parse(config.program).program);
+    const tests = checkTests(config, null, response.tests, maxTests || MAX_ROWS);
+    const hits = new Set();
+    tests.filter((test) => test.status === 'ok').forEach((test) => {
+        test.actual = run(program, test.args, hits);
+    });
+    const count = (name) => items[name].filter((item) => hits.has(item.key)).length;
+    const total = items[criterion].length;
+    const covered = count(criterion);
+    const needed = Math.floor((total * target + 99) / 100);
+    return {
+        fraction: needed ? Math.min(covered, needed) / needed : 0,
+        tests,
+        criterion,
+        covered,
+        total,
+        needed,
+        summary: CRITERIA.filter((name) => items[name] && items[name].length)
+            .map((name) => ({criterion: name, covered: count(name), total: items[name].length})),
+        missing: items[criterion].filter((item) => !hits.has(item.key)),
+        hits: [...hits].sort(),
     };
 };
 
@@ -226,18 +264,21 @@ const gradePairwise = (config, response) => {
     return {fraction: total ? covered / total : 0, covered, total, missing, extra: valid.length - rows.length};
 };
 
-const GRADERS = {mutation_kill: gradeMutation, bva: gradeBva, table: gradeTable, pairwise: gradePairwise};
+const GRADERS = {
+    mutation_kill: gradeMutation, bva: gradeBva, table: gradeTable, pairwise: gradePairwise, coverage: gradeCoverage,
+};
 
 /**
- * The kind of a design scenario.
+ * The kind of a scenario of the modules design and coverage.
  *
  * @param {Object} config
- * @returns {string} mutation_kill, bva, table or pairwise
+ * @returns {string} mutation_kill, bva, table, pairwise or coverage
  */
-export const kindOf = (config) => (config.task && config.task.kind) || 'mutation_kill';
+export const kindOf = (config) => (config.module === 'coverage' ? 'coverage'
+    : (config.task && config.task.kind) || 'mutation_kill');
 
 /**
- * Grade a response to a valid design scenario.
+ * Grade a response to a valid scenario of the module design or coverage.
  *
  * @param {Object} config
  * @param {*} response

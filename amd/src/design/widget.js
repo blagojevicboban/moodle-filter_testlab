@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The test design workspace: test cases, equivalence classes, decision tables, cause-effect graphs and pairs of values.
+ * The test design workspace: test cases, equivalence classes, decision tables, cause-effect graphs, pairs of values and
+ * the coverage of a program.
  * Used by the filter and by qtype_testlab.
  *
  * @module     filter_testlab/design/widget
@@ -25,18 +26,25 @@
 import Templates from 'core/templates';
 import Notification from 'core/notification';
 import {getStrings} from 'core/str';
-import {parse} from '../engine/tl';
+import {parse, run} from '../engine/tl';
+import {analyse} from '../engine/coverage';
+import {graphs} from '../engine/cfg';
 import {parseBool} from '../engine/bool';
 import {grade, kindOf, checkTests, MAX_ROWS} from '../engine/design';
 import {designContext, STRINGS} from './results';
 import {drawGraph} from './graph';
+import {drawCfg} from './cfgview';
 
 /** Strings the workspace writes itself. */
 const LOCAL = ['design_status_ok', 'design_status_wrong', 'design_status_invalid', 'design_status_extra',
-    'design_pairs', 'design_badexpr', 'design_graph'];
+    'design_pairs', 'design_badexpr', 'design_graph', 'design_yes', 'design_no', 'design_start', 'design_end',
+    'design_line_hit', 'design_line_part', 'design_line_miss'];
 
 /** Empty rows a new workspace starts with. */
-const FIRST_ROWS = {mutation_kill: 3, bva: 3, table: 3, pairwise: 3};
+const FIRST_ROWS = {mutation_kill: 3, bva: 3, table: 3, pairwise: 3, coverage: 3};
+
+/** What stands beside a line of the program that is covered, partly covered or not. */
+const MARKS = {hit: '+', part: '~', miss: '-'};
 
 let counter = 0;
 
@@ -94,7 +102,7 @@ const expectation = (text) => {
 const workspaceContext = (config, options, id) => {
     const task = config.task || {};
     const kind = kindOf(config);
-    const cases = kind === 'mutation_kill' || kind === 'bva';
+    const cases = kind === 'mutation_kill' || kind === 'bva' || kind === 'coverage';
     const program = config.program && !task.hidden ? config.program : null;
     return {
         id,
@@ -103,12 +111,14 @@ const workspaceContext = (config, options, id) => {
         readonly: !!options.readOnly,
         cases,
         bva: kind === 'bva',
+        expect: cases && kind !== 'coverage',
+        coverage: kind === 'coverage',
         table: kind === 'table' && task.form !== 'graph',
         graph: kind === 'table' && task.form === 'graph',
         pairwise: kind === 'pairwise',
         hidden: !!task.hidden && cases,
         hasprogram: !!program,
-        lines: program ? program.split('\n').map((text) => ({text})) : [],
+        lines: program ? program.split('\n').map((text, i) => ({number: i + 1, text})) : [],
         inputs: (config.inputs || []).map(({name, min, max}) => ({name, min, max})),
         classes: kind === 'bva' ? config.inputs.filter((input) => input.name in task.partitions)
             .map(({name, min, max}) => ({name, min, max})) : [],
@@ -152,6 +162,39 @@ export const mount = async(element, config, options = {}) => {
     const rows = find('[data-region="rows"]');
     const results = find('[data-region="results"]');
     const program = config.program ? parse(config.program).program : null;
+    const analysis = kind === 'coverage' ? analyse(program) : null;
+    // A quiz does not show what is covered: that would be the mark before the answer is submitted.
+    const live = kind === 'coverage' && options.canCheck;
+
+    // Colour the lines of the program and the graph by what the test cases cover; without hits clear them.
+    const drawCoverage = (hits) => {
+        const states = new Map();
+        analysis.items.statements.concat(analysis.items.branches).forEach((item) => {
+            const state = states.get(item.line) || {hit: 0, all: 0};
+            state.all++;
+            state.hit += hits && hits.has(item.key) ? 1 : 0;
+            states.set(item.line, state);
+        });
+        all('[data-source-line]').forEach((line) => {
+            const state = states.get(Number(line.getAttribute('data-source-line')));
+            let name = '';
+            if (hits && state) {
+                const some = state.hit ? 'part' : 'miss';
+                name = state.hit === state.all ? 'hit' : some;
+            }
+            line.className = name ? `filter-testlab-line-${name}` : '';
+            const mark = line.querySelector('[data-mark]');
+            mark.textContent = name ? MARKS[name] : '';
+            mark.title = name ? str[`design_line_${name}`] : '';
+            if (name) {
+                mark.setAttribute('aria-label', mark.title);
+            } else {
+                mark.removeAttribute('aria-label');
+            }
+        });
+        const words = {start: str.design_start, end: str.design_end, yes: str.design_yes, no: str.design_no};
+        drawCfg(find('[data-region="cfg"]'), graphs(analysis.program), words, hits);
+    };
 
     const addRow = () => {
         if (rows.children.length >= MAX_ROWS) {
@@ -165,10 +208,13 @@ export const mount = async(element, config, options = {}) => {
     const readTests = () => all('tr', rows).map((row) => ({
         row,
         'in': all('[data-input]', row).map((field) => number(field.value)),
-        expect: expectation(row.querySelector('[data-expect]').value),
+        expect: expectation(row.querySelector('[data-expect]')?.value || ''),
     })).filter((test) => test.expect !== null || test.in.some((value) => value !== null));
 
     const read = () => {
+        if (kind === 'coverage') {
+            return {tests: readTests().map((test) => ({'in': test.in}))};
+        }
         if (kind === 'mutation_kill' || kind === 'bva') {
             const result = {tests: readTests().map((test) => ({'in': test.in, expect: test.expect}))};
             if (kind === 'bva') {
@@ -232,7 +278,9 @@ export const mount = async(element, config, options = {}) => {
     };
 
     const refresh = () => {
-        if (kind === 'bva') {
+        if (kind === 'coverage') {
+            drawCoverage(null);
+        } else if (kind === 'bva') {
             drawClasses();
         } else if (task.form === 'graph') {
             drawEffects();
@@ -255,13 +303,24 @@ export const mount = async(element, config, options = {}) => {
         all('[data-actual], [data-status]', rows).forEach((cell) => {
             cell.textContent = '';
         });
+        const hits = new Set();
         checkTests(config, program, tests, task.maxTests || MAX_ROWS).forEach((checked, i) => {
             const {row} = tests[i];
+            if (analysis && checked.status === 'ok') {
+                run(analysis.program, checked.args, hits);
+            }
             row.querySelector('[data-actual]').textContent = checked.actual || '';
             const status = row.querySelector('[data-status]');
             status.textContent = str[`design_status_${checked.status}`];
             status.className = `filter-testlab-status filter-testlab-${checked.status === 'ok' ? 'pass' : 'fail'}`;
+            // A test case of coverage expects nothing, so there is nothing it passes.
+            if (analysis && checked.status === 'ok') {
+                status.textContent = '';
+            }
         });
+        if (live) {
+            drawCoverage(hits);
+        }
     };
 
     const check = async() => {
@@ -282,7 +341,10 @@ export const mount = async(element, config, options = {}) => {
                     field.value = test.in[i] ?? '';
                 });
                 const expect = test.expect;
-                row.querySelector('[data-expect]').value = Array.isArray(expect) ? JSON.stringify(expect) : expect ?? '';
+                const own = row.querySelector('[data-expect]');
+                if (own) {
+                    own.value = Array.isArray(expect) ? JSON.stringify(expect) : expect ?? '';
+                }
             });
         } else if (answer.rows) {
             list = answer.rows.map((values) => (row) => {

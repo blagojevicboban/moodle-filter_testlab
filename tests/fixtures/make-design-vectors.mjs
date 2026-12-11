@@ -27,6 +27,7 @@ import {parse, run} from '../../amd/src/engine/tl.js';
 import {mutants} from '../../amd/src/engine/mutate.js';
 import {grade} from '../../amd/src/engine/design.js';
 import {parseBool} from '../../amd/src/engine/bool.js';
+import {analyse} from '../../amd/src/engine/coverage.js';
 import {PRESETS} from '../../amd/src/presets.js';
 
 const programs = [];
@@ -70,8 +71,40 @@ add('empty', '  ');
 add('deep nesting', fn(`return ${'('.repeat(200)}x${')'.repeat(200)};`));
 add('long chain', fn(`return x${' + 1'.repeat(150)};`));
 
+// What every criterion asks to cover, and what some runs cover.
+const coverage = programs.filter((one) => !one.error).concat([
+    {name: 'decisions', source: 'fn f(x, y) {\n if (x > 0 && !(y == 1) || x == -5) {\n  return g(y);\n }\n'
+        + ' while (y > 0) {\n  y = y - 1;\n  if (y == 2) { return y; }\n }\n return -x;\n}\n'
+        + 'fn g(z) { let a = [z, len([1])]; a[0] = a[1] + (z - (z - 1)) * 2; return a[0]; }',
+    runs: [[1, 0], [1, 1], [-5, 0], [0, 1], [0, 3], [0, 4], [2, 1]].map((args) => ({args}))},
+    {name: 'too many paths', source: `fn f(x) { ${'if (x > 1) { x = x - 1; } '.repeat(7)}return x; }`,
+        runs: [{args: [9]}]},
+]).map(({name, source, runs}) => {
+    const {program, items} = analyse(parse(source).program);
+    return {
+        name,
+        source,
+        items,
+        runs: runs.map(({args}) => {
+            const hits = new Set();
+            const outcome = run(program, args, hits);
+            return {args, outcome, hits: [...hits].sort()};
+        }),
+    };
+});
+
 const bools = ['c1', 'c1 and c2 or not c3', 'NOT (C1 || c2) && !c3', 'not not c2', '', 'c4', 'c1 c2', '(c1', 'c1)',
     'c1 and', 'yes', 'c1 + c2'].map((text) => ({text, count: 3, tree: parseBool(text, 3)}));
+
+PRESETS.filter((preset) => preset.module === 'coverage').forEach((preset) => {
+    const {program, items} = analyse(parse(preset.program).program);
+    coverage.push({name: preset.preset, source: preset.program, items, runs: [[1, 1, 0], [0, 0, 0]].map((row) => {
+        const args = row.slice(0, preset.inputs.length);
+        const hits = new Set();
+        const outcome = run(program, args, hits);
+        return {args, outcome, hits: [...hits].sort()};
+    })});
+});
 
 const mutations = PRESETS.filter((preset) => preset.module === 'design' && preset.program).map((preset) => {
     const {program} = parse(preset.program);
@@ -117,7 +150,16 @@ graded('pairs', 'design-pairwise', {rows: [[0, 0, 0, 0], [0, 1, 1, 1], [0, 2, 0,
 graded('few rows, invalid and extra', 'design-pairwise', {rows: [[0, 0, 0, 0], [3, 0, 0, 0], [0, 0], 'x',
     ...Array(11).fill([1, 1, 1, 1])]});
 
+const covering = (...rows) => ({tests: rows.map((args) => ({'in': args}))});
+graded('nothing covered', 'coverage-branches', {});
+graded('all branches, an invalid and an extra test', 'coverage-branches', {tests: [{'in': [90, 0]}, {'in': [101, 0]}, {'in': [0, 21]},
+    {'in': [75, 0]}, {'in': [10, 0]}, {'in': [1, 1]}]});
+graded('some conditions', 'coverage-conditions', covering([17, 0, 0], [18, 600, 0]));
+graded('some paths', 'coverage-paths', covering([1000, 1], [5000, 0]));
+graded('some pairs', 'coverage-defuse', covering([0, 0], [100, 100]));
+graded('all pairs', 'coverage-defuse', covering([0, 0], [100, 100], [200, 100], [100, 0]));
+
 writeFileSync(new URL('./design-vectors.json', import.meta.url),
-    JSON.stringify({programs, bools, mutations, grades}, null, 1) + '\n');
+    JSON.stringify({programs, coverage, bools, mutations, grades}, null, 1) + '\n');
 process.stdout.write(`${programs.length} programs, ${mutations.length} mutations, ${grades.length} grades\n`);
 grades.forEach((g) => process.stdout.write(`${g.name}: ${g.result.fraction}\n`));

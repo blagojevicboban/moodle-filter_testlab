@@ -58,6 +58,57 @@ const DELIVERY = [
     '}',
 ].join('\n');
 
+const GRADE = [
+    'fn grade(points, absences) {',
+    '    if (absences > 20) {',
+    '        return 1;',
+    '    }',
+    '    if (points >= 85) {',
+    '        return 5;',
+    '    } else if (points >= 70) {',
+    '        return 4;',
+    '    }',
+    '    return 2;',
+    '}',
+].join('\n');
+
+const LOAN = [
+    'fn loan(age, income, debt) {',
+    '    if (age >= 18 && (income >= 500 || debt == 0)) {',
+    '        return 1;',
+    '    }',
+    '    return 0;',
+    '}',
+].join('\n');
+
+const PRICE = [
+    'fn price(total, member) {',
+    '    let pay = total;',
+    '    if (member == 1) {',
+    '        pay = pay * 90 / 100;',
+    '    }',
+    '    if (pay < 3000) {',
+    '        pay = pay + 300;',
+    '    }',
+    '    return pay;',
+    '}',
+].join('\n');
+
+const SAVING = [
+    'fn months(goal, saving) {',
+    '    let saved = 0;',
+    '    let month = 0;',
+    '    while (saved < goal) {',
+    '        saved = saved + saving;',
+    '        month = month + 1;',
+    '        if (month == 12) {',
+    '            return -1;',
+    '        }',
+    '    }',
+    '    return month;',
+    '}',
+].join('\n');
+
 const CART = [
     'export const total = (items) => items.reduce((sum, item) => sum + item.price * item.count, 0);',
     '',
@@ -189,6 +240,51 @@ export const PRESETS = [
             ],
             maxCases: 10,
         },
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'coverage',
+        preset: 'coverage-branches',
+        program: GRADE,
+        inputs: [
+            {name: 'points', type: 'int', min: 0, max: 100},
+            {name: 'absences', type: 'int', min: 0, max: 200},
+        ],
+        task: {criterion: 'branches', maxTests: 4},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'coverage',
+        preset: 'coverage-conditions',
+        program: LOAN,
+        inputs: [
+            {name: 'age', type: 'int', min: 0, max: 120},
+            {name: 'income', type: 'int', min: 0, max: 10000},
+            {name: 'debt', type: 'int', min: 0, max: 10000},
+        ],
+        task: {criterion: 'conditions', maxTests: 4},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'coverage',
+        preset: 'coverage-paths',
+        program: PRICE,
+        inputs: [
+            {name: 'total', type: 'int', min: 0, max: 100000},
+            {name: 'member', type: 'int', min: 0, max: 1},
+        ],
+        task: {criterion: 'paths', maxTests: 4},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'coverage',
+        preset: 'coverage-defuse',
+        program: SAVING,
+        inputs: [
+            {name: 'goal', type: 'int', min: 0, max: 100000},
+            {name: 'saving', type: 'int', min: 0, max: 100000},
+        ],
+        task: {criterion: 'defuse', maxTests: 4},
     },
     {
         schema: 'testlab-v1',

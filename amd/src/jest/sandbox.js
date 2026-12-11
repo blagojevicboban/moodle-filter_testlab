@@ -66,9 +66,9 @@ const requireFile = (path) => new Promise((resolve, reject) => {
 });
 
 /**
- * The parts of the runtime: the parser, the transform, the grading logic and the source of the framework.
+ * The parts of the runtime: the parser, the transform, the grading logic, coverage and the source of the framework.
  *
- * @returns {Promise<{acorn: Object, transform: Function, build: Object, engine: string}>}
+ * @returns {Promise<{acorn: Object, transform: Function, build: Object, cover: Object, engine: string}>}
  */
 export const loadRuntime = () => {
     if (!runtime) {
@@ -76,13 +76,15 @@ export const loadRuntime = () => {
             requireFile('thirdparty/acorn/acorn.js'),
             requireFile('runtime/transform.js'),
             requireFile('runtime/build.js'),
+            requireFile('runtime/cover.js'),
             fetch(`${M.cfg.wwwroot}/filter/testlab/runtime/jest.js?v=${M.cfg.jsrev}`).then((response) => {
                 if (!response.ok) {
                     throw new Error(`jest.js: ${response.status}`);
                 }
                 return response.text();
             }),
-        ]).then(([acorn, transform, build, engine]) => ({acorn, transform: transform.transform, build, engine}));
+        ]).then(([acorn, transform, build, cover, engine]) => (
+            {acorn, transform: transform.transform, build, cover, engine}));
         runtime.catch(() => {
             runtime = null;
         });
@@ -144,11 +146,12 @@ export class Sandbox {
      * @param {Object<string, string>} files
      * @param {number} seed
      * @param {number} timeout milliseconds
+     * @param {boolean} [coverage] measure the coverage of the files under src/
      * @returns {Promise<Object>} the report
      */
-    async run(files, seed, timeout) {
-        const {acorn, transform, build, engine} = await loadRuntime();
-        const {scripts, errors} = build.prepare(transform, acorn, files);
+    async run(files, seed, timeout, coverage) {
+        const {acorn, transform, build, cover, engine} = await loadRuntime();
+        const {scripts, errors} = build.prepare(transform, acorn, files, coverage ? cover : null);
         if (errors.length) {
             return build.broken(errors);
         }
@@ -187,10 +190,10 @@ export class Sandbox {
     async test(config, files, check) {
         const {build} = await loadRuntime();
         const seed = (config.meta && config.meta.seed) || 0;
-        const run = (variant, timeout) => this.run(variant, seed, timeout);
+        const run = (variant, timeout, coverage) => this.run(variant, seed, timeout, coverage);
         if (!check) {
             const timeout = (config.constraints || {}).timeoutMs || 2000;
-            return {report: await run(build.merge(config, files), timeout), grade: null};
+            return {report: await run(build.merge(config, files), timeout, true), grade: null};
         }
         const grade = await build.judge('jest_suite', config, files, run);
         return {report: grade.report, grade};

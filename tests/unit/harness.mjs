@@ -30,6 +30,7 @@ export const sources = {
     acorn: read('../../thirdparty/acorn/acorn.js'),
     transform: read('../../runtime/transform.js'),
     build: read('../../runtime/build.js'),
+    cover: read('../../runtime/cover.js'),
     jest: read('../../runtime/jest.js'),
 };
 

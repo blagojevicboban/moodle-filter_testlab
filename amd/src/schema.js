@@ -26,6 +26,7 @@
 
 import {parse} from './engine/tl';
 import {parseBool} from './engine/bool';
+import {analyse, CRITERIA} from './engine/coverage';
 
 export const SCHEMA = 'testlab-v1';
 
@@ -140,7 +141,8 @@ const isList = (list, max, test) => Array.isArray(list) && list.length <= max &&
  * @returns {boolean}
  */
 const isJestTask = (task, files) => {
-    if (!isObject(task) || !onlyKeys(task, ['mutants', 'equivalent', 'killAtLeast', 'forbid', 'hidden'])) {
+    const keys = ['mutants', 'equivalent', 'killAtLeast', 'minBranchCoverage', 'forbid', 'hidden'];
+    if (!isObject(task) || !onlyKeys(task, keys)) {
         return false;
     }
     const known = isObject(files) ? files : {};
@@ -149,6 +151,7 @@ const isJestTask = (task, files) => {
         && (!has(task, 'equivalent') || isList(task.equivalent, 10, change))
         && (!has(task, 'killAtLeast')
             || (Array.isArray(task.mutants) && isInRange(task.killAtLeast, 1, task.mutants.length)))
+        && (!has(task, 'minBranchCoverage') || isInRange(task.minBranchCoverage, 1, 100))
         && (!has(task, 'forbid') || isList(task.forbid, 2, (word) => word === 'only' || word === 'skip'))
         && (!has(task, 'hidden') || isList(task.hidden, 16,
             (path) => typeof path === 'string' && path.startsWith('tests/') && has(known, path)));
@@ -253,6 +256,28 @@ const isProgram = (program, inputs) => {
 };
 
 /**
+ * The task of the coverage module: the program must have something of the criterion to cover.
+ *
+ * @param {*} task
+ * @param {*} program the program of the same scenario
+ * @returns {boolean}
+ */
+const isCoverageTask = (task, program) => {
+    if (!isObject(task) || !onlyKeys(task, ['criterion', 'target', 'maxTests', 'spec'])
+            || !CRITERIA.includes(task.criterion) || !isInRange(task.maxTests, 1, 200)
+            || (has(task, 'target') && !isInRange(task.target, 1, 100))
+            || (has(task, 'spec') && !isText(task.spec, 0, 2000))) {
+        return false;
+    }
+    const functions = isText(program, 1, 20000) ? parse(program).program : null;
+    if (!functions) {
+        return true;
+    }
+    const items = analyse(functions).items[task.criterion];
+    return !!items && items.length > 0;
+};
+
+/**
  * The constraints of the unit testing module.
  *
  * @param {*} constraints
@@ -280,12 +305,19 @@ const validateContent = (config, errors) => {
     };
     // Without a task the design is about mutants.
     const kind = isObject(config.task) ? config.task.kind : 'mutation_kill';
-    const hasInputs = design && kind !== 'table' && kind !== 'pairwise';
-    field('program', hasInputs && kind !== 'bva', (v) => (design ? isProgram(v, config.inputs) : isText(v, 1, 20000)));
+    const coverage = config.module === 'coverage';
+    const hasInputs = coverage || design && kind !== 'table' && kind !== 'pairwise';
+    field('program', coverage || hasInputs && kind !== 'bva',
+        (v) => (design || coverage ? isProgram(v, config.inputs) : isText(v, 1, 20000)));
     field('inputs', hasInputs, isInputs);
     field('files', jest, isFiles);
     const jestTask = (v) => isJestTask(v, config.files);
-    field('task', false, design ? (v) => isDesignTask(v, config.inputs) : jest ? jestTask : isObject);
+    const taskTests = {
+        design: (v) => isDesignTask(v, config.inputs),
+        coverage: (v) => isCoverageTask(v, config.program),
+        jest: jestTask,
+    };
+    field('task', coverage, has(taskTests, config.module) ? taskTests[config.module] : isObject);
     field('constraints', false, jest ? (v) => isJestConstraints(v, config.files) : isObject);
 };
 

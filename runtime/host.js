@@ -15,7 +15,7 @@
 
 /**
  * The program the CodeLab runner starts (node prog.js) to grade a response. Standard input is JSON with the scripts of
- * the runtime (sources: acorn, transform, build, jest) and the response (check, config, files); the output is one line
+ * the runtime (sources: acorn, transform, build, cover, jest) and the response (check, config, files); the output is one line
  * of JSON, the result of testlabBuild.judge().
  *
  * Every variant of the code runs in a vm context of its own, without process, require, eval or timers of Node.js. The
@@ -41,14 +41,15 @@ const main = async(input) => {
     const acorn = load(input.sources.acorn);
     load(input.sources.transform);
     load(input.sources.build);
+    load(input.sources.cover);
     const build = globalThis.testlabBuild;
     const transform = globalThis.testlabTransform.transform;
     const engine = new vm.Script(input.sources.jest, {filename: 'jest.js'});
     const seed = (input.config.meta && input.config.meta.seed) || 0;
     let quickest = null;
 
-    const run = async(files, timeout) => {
-        const {scripts, errors} = build.prepare(transform, acorn, files);
+    const run = async(files, timeout, coverage) => {
+        const {scripts, errors} = build.prepare(transform, acorn, files, coverage ? globalThis.testlabCover : null);
         if (errors.length) {
             return build.broken(errors);
         }

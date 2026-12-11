@@ -30,7 +30,19 @@ export const STRINGS = ['design_score', 'design_killed', 'design_mutant_killed',
     'design_mutant_operator', 'design_mutant_constant', 'design_mutant_negate', 'design_mutant_delete',
     'design_wrongtests', 'design_wrongcase', 'design_bva_input', 'design_bva_extra', 'design_table_right', 'design_table_missing',
     'design_table_wrong', 'design_effect_right', 'design_effect_wrong', 'design_pairs', 'design_missingpair',
-    'design_morepairs', 'design_morerows'];
+    'design_morepairs', 'design_morerows', 'design_mutation_score', 'design_equivalent', 'design_equivalent_item',
+    'design_cov_result', 'design_cov_summary', 'cov_statements', 'cov_branches', 'cov_conditions', 'cov_paths', 'cov_defuse',
+    'design_miss_statement', 'design_miss_branch_true', 'design_miss_branch_false', 'design_miss_condition_true',
+    'design_miss_condition_false', 'design_miss_path', 'design_miss_defuse', 'design_morecoverage', 'design_yes', 'design_no'];
+
+/**
+ * Whole percent of a part.
+ *
+ * @param {number} part
+ * @param {number} total
+ * @returns {number}
+ */
+export const percent = (part, total) => (total ? Math.floor(part * 100 / total) : 0);
 
 /**
  * The report of a grade.
@@ -43,7 +55,9 @@ export const STRINGS = ['design_score', 'design_killed', 'design_mutant_killed',
 export const designContext = (config, grade, str) => {
     const fill = (key, values = {}) => str[key].replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all));
     const lines = [];
-    const add = (ok, key, values) => lines.push({ok, text: fill(key, values)});
+    const add = (ok, key, values) => lines.push({ok, info: false, text: fill(key, values)});
+    const note = (text) => lines.push({ok: false, info: true, text});
+    const change = (mutant) => fill(`design_mutant_${mutant.kind}`, mutant);
     const task = config.task || {};
     // A wrong expected value makes a test case useless, so say how many there are.
     const wrong = (grade.tests || []).filter((test) => test.status !== 'ok').length;
@@ -58,14 +72,47 @@ export const designContext = (config, grade, str) => {
     if (grade.kind === 'mutation_kill') {
         add(grade.killed >= grade.needed, 'design_killed',
             {killed: grade.killed, mutants: grade.killedlist.length, needed: grade.needed});
+        note(fill('design_mutation_score', {score: percent(grade.killed, grade.killedlist.length)}));
         grade.killedlist.forEach((killed, i) => {
             let text = fill(killed ? 'design_mutant_killed' : 'design_mutant_survived', {n: i + 1});
             // The change would give a hidden program away.
             if (!task.hidden) {
-                text += ` (${fill(`design_mutant_${grade.mutants[i].kind}`, grade.mutants[i])})`;
+                text += ` (${change(grade.mutants[i])})`;
             }
-            lines.push({ok: killed, text});
+            lines.push({ok: killed, info: false, text});
         });
+        if (grade.equivalent.length) {
+            note(fill('design_equivalent', {count: grade.equivalent.length}));
+            if (!task.hidden) {
+                grade.equivalent.slice(0, MAX_NAMED).forEach((mutant) => {
+                    note(fill('design_equivalent_item', {change: change(mutant)}));
+                });
+            }
+        }
+    } else if (grade.kind === 'coverage') {
+        const share = (one) => ({criterion: str[`cov_${one.criterion}`], covered: one.covered, total: one.total,
+            percent: percent(one.covered, one.total)});
+        add(grade.covered >= grade.needed, 'design_cov_result', {...share(grade), needed: grade.needed});
+        grade.summary.filter((one) => one.criterion !== grade.criterion)
+            .forEach((one) => note(fill('design_cov_summary', share(one))));
+        const outcome = (value) => str[value ? 'design_yes' : 'design_no'];
+        grade.missing.slice(0, MAX_NAMED).forEach((item) => {
+            if (grade.criterion === 'statements') {
+                add(false, 'design_miss_statement', item);
+            } else if (grade.criterion === 'branches') {
+                add(false, `design_miss_branch_${item.value}`, item);
+            } else if (grade.criterion === 'conditions') {
+                add(false, `design_miss_condition_${item.value}`, item);
+            } else if (grade.criterion === 'paths') {
+                const path = item.steps.map((step) => `${step.line} ${outcome(step.value)}`).join(', ');
+                add(false, 'design_miss_path', {path: path || '-'});
+            } else {
+                add(false, 'design_miss_defuse', item);
+            }
+        });
+        if (grade.missing.length > MAX_NAMED) {
+            add(false, 'design_morecoverage', {count: grade.missing.length - MAX_NAMED});
+        }
     } else if (grade.kind === 'bva') {
         grade.inputs.forEach((input) => {
             const full = input.found === input.classes && !input.extra && input.used === input.points;
