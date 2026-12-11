@@ -1,0 +1,51 @@
+{{!
+    @template filter_testlab/preview
+
+    Read-only view of an TestLab exercise.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * title - title of the exercise
+    * modulename - optional, name of the module
+    * sections - optional, heading, code, hasrows and rows (label, value)
+    * notice - optional, what is not available yet
+    * error - optional, why the exercise could not be read
+
+    Example context (json):
+    {
+        "title": "Discount on a bill",
+        "modulename": "Test design",
+        "sections": [{"heading": "Task", "hasrows": true, "rows": [{"label": "Mutants", "value": "6"}]}],
+        "notice": "The interactive exercise comes in version 0.3."
+    }
+}}
+<div class="filter-testlab-card">
+    <div class="filter-testlab-title">{{title}}</div>
+    {{#modulename}}
+    <div class="filter-testlab-module">{{.}}</div>
+    {{/modulename}}
+    {{#sections}}
+    <div class="filter-testlab-section">
+        <div class="filter-testlab-heading">{{heading}}</div>
+        {{#code}}
+        <pre class="filter-testlab-code"><code>{{.}}</code></pre>
+        {{/code}}
+        {{#hasrows}}
+        <dl class="filter-testlab-rows">
+            {{#rows}}
+            <dt>{{label}}</dt>
+            <dd>{{value}}</dd>
+            {{/rows}}
+        </dl>
+        {{/hasrows}}
+    </div>
+    {{/sections}}
+    {{#notice}}
+    <p class="filter-testlab-notice">{{.}}</p>
+    {{/notice}}
+    {{#error}}
+    <p class="filter-testlab-error" role="alert">{{.}}</p>
+    {{/error}}
+</div>

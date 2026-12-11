@@ -1,0 +1,102 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Writes schema-vectors.json: serialized scenarios and the error codes both validators must report.
+ *
+ * Run: node tests/fixtures/make-schema-vectors.mjs
+ *
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+import {writeFileSync} from 'node:fs';
+
+const input = {name: 'x', type: 'int', min: 0, max: 10};
+const design = {schema: 'testlab-v1', module: 'design', program: 'fn f(x) { return x; }', inputs: [input]};
+const task = {kind: 'mutation_kill', mutants: 6, maxTests: 8, killAtLeast: 5};
+const files = {'src/cart.js': 'x', 'tests/cart.test.js': ''};
+const jest = {schema: 'testlab-v1', module: 'jest', files};
+const load = {schema: 'testlab-v1', module: 'load'};
+const cases = [];
+const raw = (name, text, errors) => cases.push({name, raw: text, errors});
+const add = (name, config, errors) => raw(name, JSON.stringify(config), errors);
+const nest = (levels) => '['.repeat(levels) + ']'.repeat(levels);
+const head = '{"schema":"testlab-v1","module":"load"';
+
+add('minimal design', design, []);
+add('every field of design', {...design, preset: 'design-discount', meta: {title: 'Popust na račun', seed: 11}, task}, []);
+add('minimal jest', jest, []);
+add('jest with constraints', {...jest, task: {mutants: []}, constraints: {editable: ['tests/cart.test.js'], timeoutMs: 2000}}, []);
+add('a module without its own checks yet', {...load, task: {anything: 1}, constraints: {}}, []);
+raw('not JSON', '{', ['json']);
+raw('empty text', '', ['json']);
+raw('a list', '[]', ['not_object']);
+raw('a number', '5', ['not_object']);
+raw('null', 'null', ['not_object']);
+add('wrong schema', {...load, schema: 'testlab-v2'}, ['schema']);
+add('unknown module', {...load, module: 'network'}, ['module']);
+add('empty object', {}, ['schema', 'module']);
+add('unknown key', {...load, grading: {}}, ['unknown_key']);
+add('bad preset', {...load, preset: 'Design Discount'}, ['preset']);
+add('preset with a final newline', {...load, preset: 'design-discount\n'}, ['preset']);
+add('meta is a list', {...load, meta: []}, ['meta']);
+add('meta with an unknown key', {...load, meta: {author: 'x'}}, ['meta']);
+add('title of 200 characters outside the BMP', {...load, meta: {title: '\u{1F600}'.repeat(200)}}, []);
+add('title too long', {...load, meta: {title: 'č'.repeat(201)}}, ['title']);
+add('title is a number', {...load, meta: {title: 1}}, ['title']);
+add('largest seed', {...load, meta: {seed: 4294967295}}, []);
+raw('seed written with a decimal point', `${head},"meta":{"seed":7.0}}`, []);
+raw('seed with a fraction', `${head},"meta":{"seed":7.5}}`, ['seed']);
+raw('infinite seed', `${head},"meta":{"seed":1e400}}`, ['seed']);
+add('seed too large', {...load, meta: {seed: 4294967296}}, ['seed']);
+add('seed is text', {...load, meta: {seed: '7'}}, ['seed']);
+add('design without program and inputs', {schema: 'testlab-v1', module: 'design'}, ['program', 'inputs']);
+add('empty program', {...design, program: ''}, ['program']);
+add('program is a list', {...design, program: []}, ['program']);
+add('program too long', {...design, program: 'x'.repeat(20001)}, ['program']);
+add('no inputs', {...design, inputs: []}, ['inputs']);
+add('too many inputs', {...design, inputs: [...Array(9).keys()].map((i) => ({...input, name: `x${i}`}))}, ['inputs']);
+add('inputs is an object', {...design, inputs: {0: input}}, ['inputs']);
+add('two inputs of one name', {...design, inputs: [input, input]}, ['inputs']);
+add('bad input name', {...design, inputs: [{...input, name: 'X'}]}, ['inputs']);
+add('input that is not an integer', {...design, inputs: [{...input, type: 'float'}]}, ['inputs']);
+add('input range upside down', {...design, inputs: [{...input, min: 11}]}, ['inputs']);
+add('input beyond 32 bits', {...design, inputs: [{...input, max: 2147483648}]}, ['inputs']);
+add('unknown key of an input', {...design, inputs: [{...input, step: 1}]}, ['inputs']);
+add('task of another kind', {...design, task: {...task, kind: 'coverage'}}, ['task']);
+add('more kills than mutants', {...design, task: {...task, killAtLeast: 7}}, ['task']);
+add('no kill needed', {...design, task: {...task, killAtLeast: 0}}, ['task']);
+add('empty task', {...design, task: {}}, ['task']);
+add('jest without files', {schema: 'testlab-v1', module: 'jest'}, ['files']);
+add('files is a list', {...jest, files: []}, ['files']);
+add('no files', {...jest, files: {}}, ['files']);
+add('no test file', {...jest, files: {'src/a.js': ''}}, ['files']);
+add('no source file', {...jest, files: {'tests/a.js': ''}}, ['files']);
+add('path outside the folders', {...jest, files: {...files, 'src/../a.js': ''}}, ['files']);
+add('path with a final newline', {...jest, files: {...files, 'src/a.js\n': ''}}, ['files']);
+add('hidden file', {...jest, files: {...files, 'src/.a.js': ''}}, ['files']);
+add('file that is not text', {...jest, files: {...files, 'src/a.js': 1}}, ['files']);
+add('editable file that is not there', {...jest, constraints: {editable: ['tests/x.js']}}, ['constraints']);
+add('time limit too long', {...jest, constraints: {timeoutMs: 10001}}, ['constraints']);
+add('unknown constraint', {...jest, constraints: {network: true}}, ['constraints']);
+add('wrong types of fields of other modules', {...load, program: 1, inputs: 'x', files: 1, task: [], constraints: 'x'},
+    ['program', 'inputs', 'files', 'task', 'constraints']);
+raw('nesting at the limit', `${head},"task":{"a":${nest(30)}}}`, []);
+raw('nesting over the limit', `${head},"task":{"a":${nest(31)}}}`, ['too_deep']);
+raw('nesting far over the limit', `${head},"task":{"a":${nest(600)}}}`, ['too_deep']);
+raw('too large', `${head}}${' '.repeat(256 * 1024)}`, ['too_large']);
+
+writeFileSync(new URL('schema-vectors.json', import.meta.url), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
+process.stdout.write(`${cases.length} cases\n`);

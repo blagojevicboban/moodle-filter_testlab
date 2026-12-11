@@ -1,0 +1,70 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Tests of the testlab-v1 format, the presets and the read-only view.
+ *
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseConfig, validate, MODULES} from '../../amd/src/schema.js';
+import {PRESETS, presetById, presetStringKey} from '../../amd/src/presets.js';
+import {sections, MODULE_RELEASE} from '../../amd/src/describe.js';
+
+const vectors = JSON.parse(readFileSync(new URL('../fixtures/schema-vectors.json', import.meta.url)));
+const lang = (code) => readFileSync(new URL(`../../lang/${code}/filter_testlab.php`, import.meta.url), 'utf8');
+const keys = (code) => [...lang(code).matchAll(/^\$string\['([^']+)'\]/gm)].map((m) => m[1]);
+
+test('every vector', () => {
+    vectors.forEach(({name, raw, errors}) => {
+        const result = parseConfig(raw);
+        assert.deepEqual(result.errors, errors, name);
+        assert.equal(result.config === null, errors.length > 0, name);
+    });
+});
+
+test('presets are valid and have a name in every language', () => {
+    PRESETS.forEach((preset) => {
+        assert.deepEqual(validate(preset).errors, [], preset.preset);
+        assert.ok(keys('en').includes(presetStringKey(preset.preset)));
+    });
+    presetById('design-discount').inputs.length = 0;
+    assert.equal(presetById('design-discount').inputs.length, 2, 'a preset is copied');
+    assert.equal(presetById('nothing'), null);
+});
+
+test('the three languages have the same strings, and all that the view needs', () => {
+    assert.deepEqual(keys('sr_lt'), keys('en'));
+    assert.deepEqual(keys('sr_cr'), keys('en'));
+    const needed = MODULES.map((m) => `module_${m}`);
+    sections(presetById('design-discount')).forEach((section) => {
+        needed.push(...[section.heading, ...section.rows.map((row) => row.label)].filter(Boolean));
+    });
+    needed.forEach((key) => assert.ok(keys('en').includes(key), key));
+    assert.deepEqual(Object.keys(MODULE_RELEASE).sort(), [...MODULES].sort());
+});
+
+test('the read-only view', () => {
+    const [program, inputs, task] = sections(presetById('design-discount'));
+    assert.match(program.code, /^fn discount\(total, age\) \{\n/);
+    assert.deepEqual(inputs.rows[0], {name: 'total', text: '0 … 100000'});
+    assert.deepEqual(task.rows.map((row) => row.text), ['6', '8', '5']);
+    const files = {'tests/a.js': 'two', 'src/a.js': 'one'};
+    assert.deepEqual(sections({module: 'jest', files}).map((s) => [s.title, s.code]), [['src/a.js', 'one'], ['tests/a.js', 'two']]);
+    assert.deepEqual(sections({module: 'load'}), []);
+});

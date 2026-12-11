@@ -1,0 +1,120 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Version 0.1 shows them read only.
+ *
+ * An embed has data-config (a scenario in JSON) or data-preset (a ready exercise).
+ *
+ * @module     filter_testlab/viewer
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import Templates from 'core/templates';
+import Notification from 'core/notification';
+import {getString, getStrings} from 'core/str';
+import {parseConfig} from './schema';
+import {presetById, presetStringKey} from './presets';
+import {sections, MODULE_RELEASE} from './describe';
+
+const component = 'filter_testlab';
+
+/**
+ * The scenario of an embed.
+ *
+ * @param {HTMLElement} element
+ * @returns {{config: Object|null, errors: string[]}}
+ */
+const readEmbed = (element) => {
+    const raw = element.getAttribute('data-config');
+    if (raw !== null) {
+        return parseConfig(raw);
+    }
+    const config = presetById(element.getAttribute('data-preset'));
+    return {config, errors: config ? [] : ['preset']};
+};
+
+/**
+ * The template context of a valid scenario.
+ *
+ * @param {Object} config
+ * @returns {Promise<Object>}
+ */
+const context = async(config) => {
+    const list = sections(config);
+    const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
+    const keys = new Set([`module_${config.module}`]);
+    if (presetKey) {
+        keys.add(presetKey);
+    }
+    list.forEach((section) => {
+        if (section.heading) {
+            keys.add(section.heading);
+        }
+        section.rows.forEach((row) => {
+            if (row.label) {
+                keys.add(row.label);
+            }
+        });
+    });
+    const names = [...keys];
+    const values = await getStrings(names.map((key) => ({key, component})));
+    const str = {};
+    names.forEach((key, i) => {
+        str[key] = values[i];
+    });
+    const moduleName = str[`module_${config.module}`];
+    const title = (config.meta && config.meta.title) || (presetKey ? str[presetKey] : moduleName);
+    return {
+        title,
+        modulename: moduleName,
+        sections: list.map((section) => ({
+            heading: section.heading ? str[section.heading] : section.title,
+            code: section.code,
+            hasrows: section.rows.length > 0,
+            rows: section.rows.map((row) => ({label: row.label ? str[row.label] : row.name, value: row.text})),
+        })),
+        notice: await getString('notyet', component, MODULE_RELEASE[config.module]),
+    };
+};
+
+/**
+ * Show one embedded exercise.
+ *
+ * @param {HTMLElement} element
+ */
+const show = async(element) => {
+    element.setAttribute('data-testlab-ready', '1');
+    const {config, errors} = readEmbed(element);
+    const data = config ? await context(config) : {
+        title: await getString('pluginname', component),
+        error: await getString('error_config', component, errors.join(', ')),
+    };
+    const {html, js} = await Templates.renderForPromise('filter_testlab/preview', data);
+    await Templates.replaceNodeContents(element, html, js);
+};
+
+/**
+ * Show every embedded exercise of the page that is not shown yet.
+ */
+export const init = () => {
+    document.querySelectorAll('[data-testlab]:not([data-testlab-ready])').forEach((element) => {
+        show(element).catch((error) => {
+            element.removeAttribute('data-testlab-ready');
+            Notification.exception(error);
+        });
+    });
+};
