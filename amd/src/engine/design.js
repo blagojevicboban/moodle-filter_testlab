@@ -265,7 +265,7 @@ const gradePairwise = (config, response) => {
 };
 
 const GRADERS = {
-    mutation_kill: gradeMutation, bva: gradeBva, table: gradeTable, pairwise: gradePairwise, coverage: gradeCoverage,
+    'mutation_kill': gradeMutation, bva: gradeBva, table: gradeTable, pairwise: gradePairwise, coverage: gradeCoverage,
 };
 
 /**

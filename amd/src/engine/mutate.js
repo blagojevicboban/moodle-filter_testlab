@@ -40,8 +40,8 @@ const OPERATORS = {
 /** The parts of a node that hold expressions or statements, in the order they are mutated. */
 const CHILDREN = {
     arr: ['items'], idx: ['of', 'at'], len: ['of'], neg: ['of'], not: ['of'], call: ['args'], bin: ['left', 'right'],
-    ret: ['value'], let: ['value'], set: ['value'], seti: ['at', 'value'], if: ['cond', 'then', 'other'],
-    while: ['cond', 'body'],
+    ret: ['value'], let: ['value'], set: ['value'], seti: ['at', 'value'], 'if': ['cond', 'then', 'other'],
+    'while': ['cond', 'body'],
 };
 
 const DELETABLE = ['set', 'seti', 'if', 'while'];

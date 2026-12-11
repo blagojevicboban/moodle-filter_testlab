@@ -41,7 +41,7 @@ const LOCAL = ['design_status_ok', 'design_status_wrong', 'design_status_invalid
     'design_line_hit', 'design_line_part', 'design_line_miss'];
 
 /** Empty rows a new workspace starts with. */
-const FIRST_ROWS = {mutation_kill: 3, bva: 3, table: 3, pairwise: 3, coverage: 3};
+const FIRST_ROWS = {'mutation_kill': 3, bva: 3, table: 3, pairwise: 3, coverage: 3};
 
 /** What stands beside a line of the program that is covered, partly covered or not. */
 const MARKS = {hit: '+', part: '~', miss: '-'};
@@ -92,6 +92,29 @@ const expectation = (text) => {
 };
 
 /**
+ * The part of the template context that lists what the task names, and its limits.
+ *
+ * @param {Object} config
+ * @param {string} kind
+ * @param {boolean} cases whether the answer is a list of test cases
+ * @returns {Object}
+ */
+const taskContext = (config, kind, cases) => {
+    const task = config.task || {};
+    return {
+        classes: kind === 'bva' ? config.inputs.filter((input) => input.name in task.partitions)
+            .map(({name, min, max}) => ({name, min, max})) : [],
+        conditions: (task.conditions || []).map((name, i) => ({name, key: `c${i + 1}`})),
+        actions: (task.actions || []).map(({name}, i) => ({name, index: i, key: `e${i + 1}`})),
+        parameters: (task.parameters || []).map(({name, values}) => ({
+            name, values: values.map((value, index) => ({value, index})),
+        })),
+        maxtests: cases ? task.maxTests || 0 : task.maxCases || 0,
+        maxrules: task.maxRules || 0,
+    };
+};
+
+/**
  * The template context of the workspace.
  *
  * @param {Object} config
@@ -120,15 +143,7 @@ const workspaceContext = (config, options, id) => {
         hasprogram: !!program,
         lines: program ? program.split('\n').map((text, i) => ({number: i + 1, text})) : [],
         inputs: (config.inputs || []).map(({name, min, max}) => ({name, min, max})),
-        classes: kind === 'bva' ? config.inputs.filter((input) => input.name in task.partitions)
-            .map(({name, min, max}) => ({name, min, max})) : [],
-        conditions: (task.conditions || []).map((name, i) => ({name, key: `c${i + 1}`})),
-        actions: (task.actions || []).map(({name}, i) => ({name, index: i, key: `e${i + 1}`})),
-        parameters: (task.parameters || []).map(({name, values}) => ({
-            name, values: values.map((value, index) => ({value, index})),
-        })),
-        maxtests: cases ? task.maxTests || 0 : task.maxCases || 0,
-        maxrules: task.maxRules || 0,
+        ...taskContext(config, kind, cases),
         canrun: !options.readOnly && cases && !!config.program,
         cancheck: !options.readOnly && !!options.canCheck,
     };
