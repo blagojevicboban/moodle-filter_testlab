@@ -1,0 +1,28 @@
+{{!
+    @template filter_testlab/designresults
+
+    The mark of a test design.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * full - whether it gets the full mark
+    * score - the mark in words
+    * lines - ok, text
+
+    Example context (json):
+    {
+        "full": false,
+        "score": "Score: 50%",
+        "lines": [{"ok": false, "text": "Mutant 1: survived"}]
+    }
+}}
+<div class="filter-testlab-grade">
+    <div class="{{#full}}filter-testlab-pass{{/full}}{{^full}}filter-testlab-fail{{/full}}">{{score}}</div>
+    <ul>
+        {{#lines}}
+        <li class="{{#ok}}filter-testlab-pass{{/ok}}{{^ok}}filter-testlab-fail{{/ok}}">{{text}}</li>
+        {{/lines}}
+    </ul>
+</div>

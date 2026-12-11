@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Unit testing exercises are interactive, the
- * other modules are still read only.
+ * Viewer of TestLab exercises: finds the embedded scenarios and shows them. Test design and unit testing exercises are
+ * interactive, the other modules are still read only.
  *
  * An embed has data-config (a scenario in JSON) or data-preset (a ready exercise).
  *
@@ -31,6 +31,7 @@ import {parseConfig} from './schema';
 import {presetById, presetStringKey} from './presets';
 import {sections, MODULE_RELEASE} from './describe';
 import {mount} from './jest/widget';
+import {mount as mountDesign} from './design/widget';
 
 const component = 'filter_testlab';
 
@@ -101,6 +102,16 @@ const context = async(config) => {
 const show = async(element) => {
     element.setAttribute('data-testlab-ready', '1');
     const {config, errors} = readEmbed(element);
+    if (config && config.module === 'design') {
+        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
+        const own = (config.task || {}).spec;
+        await mountDesign(element, config, {
+            title: (config.meta && config.meta.title) || await getString(presetKey || 'module_design', component),
+            spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
+            canCheck: true,
+        });
+        return;
+    }
     if (config && config.module === 'jest') {
         const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
         const title = (config.meta && config.meta.title)

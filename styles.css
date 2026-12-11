@@ -147,3 +147,77 @@
     font-size: 0.875rem;
     white-space: pre-wrap;
 }
+
+.filter-testlab-numbered {
+    padding-left: 3rem;
+}
+
+.filter-testlab-numbered code {
+    color: inherit;
+    white-space: pre;
+}
+
+.filter-testlab-spec {
+    margin: 0.25rem 0 0.5rem;
+}
+
+.filter-testlab-cases input {
+    min-width: 5rem;
+}
+
+.filter-testlab-cases td,
+.filter-testlab-rules td,
+.filter-testlab-pairs td {
+    vertical-align: middle;
+}
+
+.filter-testlab-actioncol {
+    text-align: center;
+}
+
+.filter-testlab-legend {
+    list-style: none;
+    padding-left: 0;
+}
+
+.filter-testlab-classes,
+.filter-testlab-effect {
+    margin-bottom: 0.5rem;
+}
+
+.filter-testlab-line {
+    display: flex;
+    margin-top: 0.25rem;
+}
+
+.filter-testlab-line span {
+    flex-basis: 0;
+    min-width: 3rem;
+    padding: 0.125rem 0.25rem;
+    border: 1px solid #6c757d;
+    background: #fff;
+    text-align: center;
+    font-size: 0.75rem;
+}
+
+.filter-testlab-graphbox {
+    overflow: auto;
+}
+
+.filter-testlab-graph line {
+    stroke: #6c757d;
+    stroke-width: 1.5;
+}
+
+.filter-testlab-graph circle {
+    fill: #fff;
+    stroke: #343a40;
+}
+
+.filter-testlab-graph .filter-testlab-node-effect {
+    fill: #e9ecef;
+}
+
+.filter-testlab-graph text {
+    font-size: 0.875rem;
+}

@@ -33,16 +33,23 @@ A JSON object of at most 256 KiB (UTF-8) with nesting of at most 32 levels.
 | `module` | yes | `design`, `coverage`, `jest`, `web`, `api`, `load`, `document` |
 | `preset` | no | id of the ready exercise it came from: `a-z 0-9 -`, 1 to 64 |
 | `meta` | no | `title` (up to 200 code points), `seed` (whole number, 0 to 2^32-1) |
-| `program` | `design` | TL source, 1 to 20000 code points |
-| `inputs` | `design` | 1 to 8 inputs `{name, type: "int", min, max}`; names `a-z 0-9 _`, all different |
+| `program` | `design` (not `bva`, `table`, `pairwise`) | TL source (section 6), 1 to 20000 code points; its first function takes the inputs, with their names and in their order |
+| `inputs` | `design` (not `table`, `pairwise`) | 1 to 8 inputs `{name, type: "int", min, max}`; names `a-z 0-9 _`, all different |
 | `files` | `jest` | up to 16 files `src/*.js` and `tests/*.js`, at least one of each, up to 50000 code points |
 | `task` | no | object; content below |
 | `constraints` | no | object; content below |
 
 No other keys are allowed. `7.0` counts as the whole number 7. A field of another module is checked as in its own
-module only for its type. `program` is not parsed yet (phase B).
+module only for its type.
 
-- `design` task: `{kind: "mutation_kill", mutants: 1-64, maxTests: 1-200, killAtLeast: 1-mutants}`, all required.
+- `design` task, by `kind`; every kind may have `spec` (what the program or system must do, up to 2000 code points):
+  - `mutation_kill`: `mutants` 1-64, `maxTests` 1-200, `killAtLeast` 1-`mutants`, all required; `hidden` (the student
+    does not see the program).
+  - `bva`: `partitions` `{input: [start, ...]}`, `maxTests` 1-200, both required; `hidden`. The starts are the first
+    values of the equivalence classes after the first one: 1 to 10 ascending numbers above `min`, up to `max`.
+  - `table`: `conditions` (1-6 names), `actions` (1-6 `{name, when}`), both required; `impossible`, `form` (`table` or
+    `graph`), `maxRules` 1-64. `when` and `impossible` are expressions over `c1` to `c6` (section 8.2).
+  - `pairwise`: `parameters` (2-8 `{name, values}`, 2-6 values each), `maxCases` 1-200, both required.
 - `jest` files: at least one test file is `tests/*.test.js` or `tests/*.spec.js`; other files under `tests/` are helpers.
 - `jest` constraints: `editable` (paths that are in `files`), `timeoutMs` (100 to 10000).
 - `jest` task, every key optional: `mutants` (up to 20 changes), `equivalent` (up to 10 changes), `killAtLeast` (1 to the
@@ -130,20 +137,87 @@ most ten times the duration of the first run, and at least 500 ms.
 
 ## 6. TL: grammar and execution
 
-*Not specified yet (phase B).*
+```
+program   = function { function }
+function  = "fn" name "(" [ name { "," name } ] ")" block
+block     = "{" { statement } "}"
+statement = "let" name "=" expr ";" | name "=" expr ";" | name "[" expr "]" "=" expr ";"
+          | "if" "(" expr ")" block [ "else" ( block | if-statement ) ]
+          | "while" "(" expr ")" block | "return" expr ";"
+expr      = binary operators, weakest first: ||  &&  == !=  < <= > >=  + -  * / %
+unary     = "-" unary | "!" unary | primary { "[" expr "]" }
+primary   = number | name | name "(" [ expr { "," expr } ] ")" | "len" "(" expr ")"
+          | "[" [ expr { "," expr } ] "]" | "(" expr ")"
+```
+
+- Numbers are 0 to 2147483647; `//` starts a comment. Names are ASCII letters, digits and `_`; `fn`, `let`, `if`,
+  `else`, `while`, `return` and `len` are reserved.
+- The first function is the one under test. A function has one scope: its parameters and every variable set with `let`.
+  `name = ...` needs a variable that has a value.
+- A value is a number or an array of numbers. Arrays are values: assigning or passing one copies it. Conditions,
+  comparisons and `! && ||` use numbers: 0 is false, the result is 0 or 1. `&&` and `||` evaluate the right side only
+  when needed.
+- The outcome of a run is the returned value in JSON (`850`, `[1,2]`) or `error:` with `division_by_zero`, `index`,
+  `type`, `unknown_name`, `no_return`, `arguments`, `step_limit` (20000 statements and expressions), `depth_limit`
+  (50 calls), `array_limit` (1000 items).
+- Parse errors, each with a line: `syntax` (also nesting or a chain of one level deeper than 100), `duplicate`,
+  `unknown_function`, `arguments`.
 
 ## 7. Mutants
 
-*Not specified yet (phase B).*
+1. Every function, statement by statement, in the order of the source. A statement `=`, `[ ]=`, `if` or `while` is first
+   removed. `if` and `while` then get their condition negated. Inside, in order: an operator is replaced (`<` by `<=`
+   and `>=`, `<=` by `<` and `>`, `>` by `>=` and `<=`, `>=` by `>` and `<`, `==` and `!=` by each other, `+` and `-`,
+   `*` and `/` by each other, `%` by `*`, `&&` and `||`), a number `n` by `n+1` and by `n-1` when not negative. At most
+   200 mutants.
+2. A mutant that gives the same outcome as the program on every probe is dropped. Probes: for every input `min`,
+   `min+1`, `max-1`, `max`, 0 and every number of the program with its neighbours, inside the range; all their
+   combinations, or 500 drawn with the seed when there are more; then 200 random inputs.
+3. The rest is shuffled with `xorshift32` of the seed (Fisher-Yates), the first `mutants` are taken and put back in the
+   order of the source.
 
-## 8. Coverage
+Both engines do this the same way; `tests/fixtures/design-vectors.json` checks them. The default seed is 0.
+
+## 8. Test design
+
+The response is one object; only what the kind needs is read, at most 200 rows. The mark is from 0 to 1.
+
+### 8.1 Test cases (`mutation_kill`, `bva`)
+
+`{tests: [{in: [..], expect}], starts: {input: [..]}}`. `expect` is a number, a list of numbers or `"error"`. A test
+case does not count when an input is not a whole number in its range, when `expect` differs from the outcome of the
+program (a `bva` task without a program does not check it), or when it is over `maxTests`.
+
+- `mutation_kill`: a mutant is killed when the outcome of a counting test case differs. The mark is
+  `min(killed, killAtLeast) / killAtLeast`, where `killAtLeast` is at most the number of mutants made.
+- `bva`: the boundary values of an input are the first and last number of every class. For the inputs of `partitions`:
+  (class starts found + boundary values used by a counting test case) / (max(real, given) class starts + boundary
+  values).
+
+### 8.2 Decision tables and cause-effect graphs (`table`)
+
+Expressions: `c1` to `c6`, `not` (`!`), `and` (`&&`), `or` (`||`), parentheses, from the strongest; up to 200
+characters. The combinations of the conditions for which `impossible` is false are the ones that count.
+
+- `form: "table"` (default): `{rules: [{when: "YN-", then: [action index, ..]}]}`; `-` stands for both values. Only the
+  first `maxRules` rules count (default 2^conditions). A combination is right when at least one rule matches it and
+  every matching rule has exactly the actions whose `when` is true. The mark is the share of right combinations.
+- `form: "graph"`: `{effects: ["c1 and not c2", ..]}`, one expression for every action. The mark is the share of effects
+  equal to `when` on every combination that counts.
+
+### 8.3 Pairs (`pairwise`)
+
+`{rows: [[value index, ..], ..]}`. The mark is the share of pairs of values of two parameters that appear together in
+one of the first `maxCases` complete rows.
+
+## 9. Coverage
 
 *Not specified yet (phase C).*
 
-## 9. Service model and API client
+## 10. Service model and API client
 
 *Not specified yet (phase D).*
 
-## 10. Page model, web driver and virtual time
+## 11. Page model, web driver and virtual time
 
 *Not specified yet (phase E).*

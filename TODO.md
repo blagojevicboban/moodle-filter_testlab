@@ -6,6 +6,8 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
       prikaz preseta samo za čitanje.
 - [x] Faza A (0.2.0): mini Jest, `jest_impl` i `jest_suite` sa ručno zadatim mutantima i ekvivalentnim varijantama.
       Posle faze A, po potrebi: čuvanje rada učenika u vežbi (van kviza), vizuelni uređivač pitanja.
-- [ ] Faza B (0.3.0): TL, generator mutanata, dizajn testova.
+- [x] Faza B (0.3.0): TL, generator mutanata, dizajn testova (klase i granice, tabela, graf, parovi, mutanti).
+      Posle faze B, po potrebi: vizuelno crtanje grafa (sada se piše izraz, graf se crta iz njega), vizuelni uređivač
+      pitanja, prevod naziva uslova i parametara u presetima.
 - [ ] Faza C (0.4.0): graf toka kontrole, pokrivenost, mutaciono testiranje.
 - [ ] Faza D-H: veb servisi, veb aplikacije, opterećenje, dokumenta, 1.0.0.

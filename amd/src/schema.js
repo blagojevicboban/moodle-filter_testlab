@@ -24,6 +24,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {parse} from './engine/tl';
+import {parseBool} from './engine/bool';
+
 export const SCHEMA = 'testlab-v1';
 
 /** Modules a scenario can use. */
@@ -152,14 +155,102 @@ const isJestTask = (task, files) => {
 };
 
 /**
+ * A list of so many items that all pass.
+ *
+ * @param {*} list
+ * @param {number} min
+ * @param {number} max
+ * @param {Function} test
+ * @returns {boolean}
+ */
+const isListOf = (list, min, max, test) => isList(list, max, test) && list.length >= min;
+
+/**
+ * The classes of a boundary value task: for some inputs, the first numbers of the classes after the first one.
+ *
+ * @param {*} partitions
+ * @param {*} inputs the inputs of the same scenario
+ * @returns {boolean}
+ */
+const isPartitions = (partitions, inputs) => {
+    if (!isObject(partitions) || !Object.keys(partitions).length) {
+        return false;
+    }
+    const known = isInputs(inputs) ? inputs : [];
+    return Object.keys(partitions).every((name) => {
+        const input = known.find((one) => one.name === name);
+        const starts = partitions[name];
+        return !!input && isListOf(starts, 1, 10, (start) => isInRange(start, input.min + 1, input.max))
+            && starts.every((start, i) => i === 0 || start > starts[i - 1]);
+    });
+};
+
+const isAction = (action, count) => isObject(action) && onlyKeys(action, ['name', 'when'])
+    && isText(action.name, 1, 100) && parseBool(action.when, count) !== null;
+
+const isParameter = (parameter) => isObject(parameter) && onlyKeys(parameter, ['name', 'values'])
+    && isText(parameter.name, 1, 50) && isListOf(parameter.values, 2, 6, (value) => isText(value, 1, 50));
+
+/** The keys of each kind of design task, and what its content must be. */
+const DESIGN_KINDS = {
+    'mutation_kill': {
+        keys: ['mutants', 'maxTests', 'killAtLeast', 'hidden'],
+        test: (task) => isInRange(task.mutants, 1, 64) && isInRange(task.maxTests, 1, 200)
+            && isInRange(task.killAtLeast, 1, task.mutants),
+    },
+    'bva': {
+        keys: ['partitions', 'maxTests', 'hidden'],
+        test: (task, inputs) => isInRange(task.maxTests, 1, 200) && isPartitions(task.partitions, inputs),
+    },
+    'table': {
+        keys: ['conditions', 'actions', 'impossible', 'form', 'maxRules'],
+        test: (task) => isListOf(task.conditions, 1, 6, (name) => isText(name, 1, 100))
+            && isListOf(task.actions, 1, 6, (action) => isAction(action, task.conditions.length))
+            && (!has(task, 'impossible') || parseBool(task.impossible, task.conditions.length) !== null)
+            && (!has(task, 'form') || task.form === 'table' || task.form === 'graph')
+            && (!has(task, 'maxRules') || isInRange(task.maxRules, 1, 64)),
+    },
+    'pairwise': {
+        keys: ['parameters', 'maxCases'],
+        test: (task) => isListOf(task.parameters, 2, 8, isParameter) && isInRange(task.maxCases, 1, 200),
+    },
+};
+
+/**
  * The task of the design module.
  *
  * @param {*} task
+ * @param {*} inputs the inputs of the same scenario
  * @returns {boolean}
  */
-const isDesignTask = (task) => isObject(task) && onlyKeys(task, ['kind', 'mutants', 'maxTests', 'killAtLeast'])
-    && task.kind === 'mutation_kill' && isInRange(task.mutants, 1, 64) && isInRange(task.maxTests, 1, 200)
-    && isInRange(task.killAtLeast, 1, task.mutants);
+const isDesignTask = (task, inputs) => {
+    if (!isObject(task) || typeof task.kind !== 'string' || !has(DESIGN_KINDS, task.kind)) {
+        return false;
+    }
+    const {keys, test} = DESIGN_KINDS[task.kind];
+    return onlyKeys(task, ['kind', 'spec', ...keys]) && (!has(task, 'spec') || isText(task.spec, 0, 2000))
+        && (!has(task, 'hidden') || typeof task.hidden === 'boolean') && test(task, inputs);
+};
+
+/**
+ * A program under test: TL whose first function takes the inputs in their order.
+ *
+ * @param {*} program
+ * @param {*} inputs the inputs of the same scenario
+ * @returns {boolean}
+ */
+const isProgram = (program, inputs) => {
+    if (!isText(program, 1, 20000)) {
+        return false;
+    }
+    const functions = parse(program).program;
+    if (!functions) {
+        return false;
+    }
+    const params = functions[0].params;
+    return !isInputs(inputs)
+        || (params.length === inputs.length && inputs.every((input, i) => input.name === params[i]));
+};
 
 /**
  * The constraints of the unit testing module.
@@ -187,11 +278,14 @@ const validateContent = (config, errors) => {
             errors.push(key);
         }
     };
-    field('program', design, (v) => isText(v, 1, 20000));
-    field('inputs', design, isInputs);
+    // Without a task the design is about mutants.
+    const kind = isObject(config.task) ? config.task.kind : 'mutation_kill';
+    const hasInputs = design && kind !== 'table' && kind !== 'pairwise';
+    field('program', hasInputs && kind !== 'bva', (v) => (design ? isProgram(v, config.inputs) : isText(v, 1, 20000)));
+    field('inputs', hasInputs, isInputs);
     field('files', jest, isFiles);
     const jestTask = (v) => isJestTask(v, config.files);
-    field('task', false, design ? isDesignTask : jest ? jestTask : isObject);
+    field('task', false, design ? (v) => isDesignTask(v, config.inputs) : jest ? jestTask : isObject);
     field('constraints', false, jest ? (v) => isJestConstraints(v, config.files) : isObject);
 };
 

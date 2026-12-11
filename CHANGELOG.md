@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 (2026-12-11)
+
+Test design is interactive.
+
+- TL, a small deterministic language for the programs under test, with an interpreter.
+- A generator of mutants of a TL program; mutants that no probe tells apart are left out.
+- Exercises: equivalence classes and boundary values, decision tables, cause-effect graphs, pairs of values, test cases
+  that kill mutants, also of a program the student does not see.
+- Six ready exercises of test design.
+- The `design` task of `testlab-v1` has the kinds `bva`, `table` and `pairwise` beside `mutation_kill`, and `spec` and
+  `hidden`. The program is now parsed and must take the inputs.
+
 ## 0.2.0 (2026-12-11)
 
 JavaScript unit testing is interactive.

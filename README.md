@@ -8,7 +8,9 @@ technicians (Prosvetni glasnik 12/2024). Tools are simulated, with no vendor nam
 TestLab is a family of three plugins: `filter_testlab` (this one: the laboratory), `tiny_testlab` (a TinyMCE button
 that inserts exercises) and `qtype_testlab` (quiz questions graded on the server).
 
-**Status: 0.2.0 alpha.** JavaScript unit testing works: a workspace with the files in tabs, a mini test framework in
+**Status: 0.3.0 alpha.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
+graphs, pairs of values and test cases that kill mutants of a program written in TL, a small language
+([docs/SEMANTICS.md](docs/SEMANTICS.md), sections 6 to 8). JavaScript unit testing works: a workspace with the files in tabs, a mini test framework in
 the style of Jest (`describe`, `test`, `expect`, `jest.fn`, `spyOn`, `mock`, fake timers) that runs in the browser, and
 a check of the tests against mutants. The other modules are shown read only. What the framework supports and how it
 differs from the real tools: [docs/SEMANTICS.md](docs/SEMANTICS.md), section 5.
@@ -19,7 +21,8 @@ differs from the real tools: [docs/SEMANTICS.md](docs/SEMANTICS.md), section 5.
 <div class="testlab-embed" data-testlab="1" data-preset="jest-cart"></div>
 ```
 
-Ready exercises: `jest-cart`, `jest-mock`, `design-discount`.
+Ready exercises: `design-discount`, `design-bva`, `design-find`, `design-table`, `design-graph`, `design-pairwise`,
+`jest-cart`, `jest-mock`.
 
 or with a scenario of your own in `data-config` (JSON, format in [docs/SEMANTICS.md](docs/SEMANTICS.md)).
 
@@ -34,9 +37,10 @@ on in *Site administration > Plugins > Filters > Manage filters*.
 node --import ./tests/register.mjs --test tests/unit/*.test.mjs
 node tests/fixtures/make-fixed-vectors.mjs    # after a change of the arithmetic or the generator
 node tests/fixtures/make-schema-vectors.mjs   # after a change of the format
+node --import ./tests/register.mjs tests/fixtures/make-design-vectors.mjs   # after a change of TL or the grading
 ```
 
-The two vector files are copied to `qtype_testlab`, whose PHPUnit tests run the same cases.
+The three vector files are copied to `qtype_testlab`, whose PHPUnit tests run the same cases.
 
 ## License
 

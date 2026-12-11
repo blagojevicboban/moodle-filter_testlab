@@ -1,0 +1,215 @@
+{{!
+    @template filter_testlab/design
+
+    The test design workspace.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * id - unique prefix of the element ids
+    * title, spec - optional, title and specification
+    * readonly - whether nothing can be changed
+    * cases - test cases are written (mutants, boundary values)
+    * bva, table, graph, pairwise - the kind of exercise
+    * hidden - the program cannot be seen
+    * hasprogram, lines - the program under test, one object with text for every line
+    * inputs, classes - name, min, max
+    * conditions - name, key
+    * actions - name, index, key
+    * parameters - name, values (value, index)
+    * maxtests, maxrules - limits, 0 for none
+    * canrun, cancheck - which buttons there are
+
+    Example context (json):
+    {
+        "id": "testlab-design-1",
+        "title": "Discount on a bill",
+        "spec": "Orders of 1000 and more get 15% off.",
+        "cases": true,
+        "hasprogram": true,
+        "lines": [{"text": "fn discount(total) {"}, {"text": "    return total;"}, {"text": "}"}],
+        "inputs": [{"name": "total", "min": 0, "max": 100000}],
+        "maxtests": 8,
+        "canrun": true,
+        "cancheck": true
+    }
+}}
+<div class="filter-testlab-card filter-testlab-design">
+    {{#title}}
+    <div class="filter-testlab-title">{{.}}</div>
+    {{/title}}
+    {{#spec}}
+    <p class="filter-testlab-spec">{{.}}</p>
+    {{/spec}}
+    {{#hidden}}
+    <p class="filter-testlab-note">{{#str}}design_hidden, filter_testlab{{/str}}</p>
+    {{/hidden}}
+    {{#hasprogram}}
+    <div class="filter-testlab-heading">{{#str}}section_program, filter_testlab{{/str}}</div>
+    <ol class="filter-testlab-code filter-testlab-numbered">
+        {{#lines}}
+        <li><code>{{text}}</code></li>
+        {{/lines}}
+    </ol>
+    {{/hasprogram}}
+
+    {{#bva}}
+    <p class="filter-testlab-note">{{#str}}design_classeshelp, filter_testlab{{/str}}</p>
+    {{#classes}}
+    <div class="filter-testlab-classes">
+        <label for="{{id}}-starts-{{name}}">{{#str}}design_classes, filter_testlab{{/str}} <code>{{name}}</code>
+            ({{min}} … {{max}})</label>
+        <input type="text" class="form-control form-control-sm" id="{{id}}-starts-{{name}}" data-starts="{{name}}">
+        <div class="filter-testlab-line" data-line="{{name}}" aria-live="polite"></div>
+    </div>
+    {{/classes}}
+    {{/bva}}
+
+    {{#cases}}
+    <div class="filter-testlab-heading">{{#str}}design_tests, filter_testlab{{/str}}</div>
+    <div class="table-responsive">
+        <table class="table table-sm filter-testlab-cases">
+            <thead>
+                <tr>
+                    {{#inputs}}
+                    <th scope="col"><code>{{name}}</code></th>
+                    {{/inputs}}
+                    <th scope="col">{{#str}}design_expected, filter_testlab{{/str}}</th>
+                    <th scope="col">{{#str}}design_actual, filter_testlab{{/str}}</th>
+                    <th scope="col"></th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody data-region="rows"></tbody>
+        </table>
+    </div>
+    <template data-region="row">
+        <tr>
+            {{#inputs}}
+            <td><input type="text" inputmode="numeric" class="form-control form-control-sm" data-input aria-label="{{name}}"></td>
+            {{/inputs}}
+            <td><input type="text" class="form-control form-control-sm" data-expect
+                       aria-label="{{#str}}design_expected, filter_testlab{{/str}}"></td>
+            <td><code data-actual></code></td>
+            <td><span data-status></span></td>
+            <td><button type="button" class="btn btn-link btn-sm"
+                        data-action="remove">{{#str}}design_remove, filter_testlab{{/str}}</button></td>
+        </tr>
+    </template>
+    {{/cases}}
+
+    {{#table}}
+    <ul class="filter-testlab-legend">
+        {{#conditions}}
+        <li><code>{{key}}</code> {{name}}</li>
+        {{/conditions}}
+    </ul>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered filter-testlab-rules">
+            <thead>
+                <tr>
+                    {{#conditions}}
+                    <th scope="col" title="{{name}}">{{name}}</th>
+                    {{/conditions}}
+                    {{#actions}}
+                    <th scope="col" class="filter-testlab-actioncol">{{name}}</th>
+                    {{/actions}}
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody data-region="rows"></tbody>
+        </table>
+    </div>
+    <template data-region="row">
+        <tr>
+            {{#conditions}}
+            <td><select class="custom-select custom-select-sm form-select form-select-sm" aria-label="{{name}}">
+                <option value="-">-</option>
+                <option value="Y">{{#str}}design_yes, filter_testlab{{/str}}</option>
+                <option value="N">{{#str}}design_no, filter_testlab{{/str}}</option>
+            </select></td>
+            {{/conditions}}
+            {{#actions}}
+            <td class="filter-testlab-actioncol"><input type="checkbox" data-action-index="{{index}}" aria-label="{{name}}"></td>
+            {{/actions}}
+            <td><button type="button" class="btn btn-link btn-sm"
+                        data-action="remove">{{#str}}design_remove, filter_testlab{{/str}}</button></td>
+        </tr>
+    </template>
+    {{/table}}
+
+    {{#graph}}
+    <p class="filter-testlab-note">{{#str}}design_graphhelp, filter_testlab{{/str}}</p>
+    <div class="filter-testlab-heading">{{#str}}design_causes, filter_testlab{{/str}}</div>
+    <ul class="filter-testlab-legend">
+        {{#conditions}}
+        <li><code>{{key}}</code> {{name}}</li>
+        {{/conditions}}
+    </ul>
+    <div class="filter-testlab-heading">{{#str}}design_effects, filter_testlab{{/str}}</div>
+    {{#actions}}
+    <div class="filter-testlab-effect">
+        <label for="{{id}}-effect-{{index}}"><code>{{key}}</code> {{name}}</label>
+        <input type="text" class="form-control form-control-sm" id="{{id}}-effect-{{index}}" data-effect
+               spellcheck="false" maxlength="200">
+    </div>
+    {{/actions}}
+    <div class="filter-testlab-graphbox" data-region="graph"></div>
+    {{/graph}}
+
+    {{#pairwise}}
+    <div class="table-responsive">
+        <table class="table table-sm filter-testlab-pairs">
+            <thead>
+                <tr>
+                    {{#parameters}}
+                    <th scope="col">{{name}}</th>
+                    {{/parameters}}
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody data-region="rows"></tbody>
+        </table>
+    </div>
+    <template data-region="row">
+        <tr>
+            {{#parameters}}
+            <td><select class="custom-select custom-select-sm form-select form-select-sm" aria-label="{{name}}">
+                <option value=""></option>
+                {{#values}}
+                <option value="{{index}}">{{value}}</option>
+                {{/values}}
+            </select></td>
+            {{/parameters}}
+            <td><button type="button" class="btn btn-link btn-sm"
+                        data-action="remove">{{#str}}design_remove, filter_testlab{{/str}}</button></td>
+        </tr>
+    </template>
+    <p data-region="pairs" aria-live="polite"></p>
+    {{/pairwise}}
+
+    {{#maxtests}}
+    <p class="filter-testlab-note">{{#str}}design_maxtests, filter_testlab, {{.}}{{/str}}</p>
+    {{/maxtests}}
+    {{#maxrules}}
+    <p class="filter-testlab-note">{{#str}}design_maxrules, filter_testlab, {{.}}{{/str}}</p>
+    {{/maxrules}}
+
+    {{^readonly}}
+    <div class="filter-testlab-toolbar">
+        {{^graph}}
+        <button type="button" class="btn btn-secondary btn-sm"
+                data-action="add">{{#str}}design_addrow, filter_testlab{{/str}}</button>
+        {{/graph}}
+        {{#canrun}}
+        <button type="button" class="btn btn-primary btn-sm" data-action="run">{{#str}}run, filter_testlab{{/str}}</button>
+        {{/canrun}}
+        {{#cancheck}}
+        <button type="button" class="btn btn-primary btn-sm"
+                data-action="check">{{#str}}design_check, filter_testlab{{/str}}</button>
+        {{/cancheck}}
+    </div>
+    {{/readonly}}
+    <div data-region="results" aria-live="polite"></div>
+</div>

@@ -32,6 +32,32 @@ const DISCOUNT = [
     '}',
 ].join('\n');
 
+const TICKET = [
+    'fn ticket(age) {',
+    '    if (age < 7) {',
+    '        return 0;',
+    '    } else if (age < 19) {',
+    '        return 150;',
+    '    } else if (age < 65) {',
+    '        return 300;',
+    '    }',
+    '    return 200;',
+    '}',
+].join('\n');
+
+const DELIVERY = [
+    'fn delivery(total, km) {',
+    '    if (total >= 3000 && km <= 10) {',
+    '        return 0;',
+    '    }',
+    '    let fee = 200;',
+    '    if (km > 5) {',
+    '        fee = fee + (km - 5) * 30;',
+    '    }',
+    '    return fee;',
+    '}',
+].join('\n');
+
 const CART = [
     'export const total = (items) => items.reduce((sum, item) => sum + item.price * item.count, 0);',
     '',
@@ -100,6 +126,69 @@ export const PRESETS = [
         program: DISCOUNT,
         inputs: [{name: 'total', type: 'int', min: 0, max: 100000}, {name: 'age', type: 'int', min: 0, max: 120}],
         task: {kind: 'mutation_kill', mutants: 6, maxTests: 8, killAtLeast: 5},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'design',
+        preset: 'design-bva',
+        meta: {seed: 3},
+        program: TICKET,
+        inputs: [{name: 'age', type: 'int', min: 0, max: 120}],
+        task: {kind: 'bva', partitions: {age: [7, 19, 65]}, maxTests: 10, hidden: true},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'design',
+        preset: 'design-find',
+        meta: {seed: 9},
+        program: DELIVERY,
+        inputs: [{name: 'total', type: 'int', min: 0, max: 20000}, {name: 'km', type: 'int', min: 0, max: 50}],
+        task: {kind: 'mutation_kill', mutants: 6, maxTests: 10, killAtLeast: 5, hidden: true},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'design',
+        preset: 'design-table',
+        task: {
+            kind: 'table',
+            conditions: ['Club member', 'Order of 5000 or more', 'Has a coupon'],
+            actions: [
+                {name: '10% discount', when: 'c1 or c3'},
+                {name: 'Free delivery', when: 'c2'},
+                {name: 'Gift', when: 'c1 and c2'},
+            ],
+            maxRules: 6,
+        },
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'design',
+        preset: 'design-graph',
+        task: {
+            kind: 'table',
+            form: 'graph',
+            conditions: ['Known user name', 'Correct password', 'Locked account'],
+            actions: [
+                {name: 'Signed in', when: 'c1 and c2 and not c3'},
+                {name: 'Wrong data message', when: 'not (c1 and c2) and not c3'},
+                {name: 'Locked message', when: 'c3'},
+            ],
+        },
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'design',
+        preset: 'design-pairwise',
+        task: {
+            kind: 'pairwise',
+            parameters: [
+                {name: 'Device', values: ['computer', 'tablet', 'phone']},
+                {name: 'Connection', values: ['cable', 'wireless', 'mobile']},
+                {name: 'Language', values: ['Serbian', 'English']},
+                {name: 'Payment', values: ['card', 'cash']},
+            ],
+            maxCases: 10,
+        },
     },
     {
         schema: 'testlab-v1',

@@ -119,5 +119,39 @@ raw('nesting over the limit', `${head},"task":{"a":${nest(31)}}}`, ['too_deep'])
 raw('nesting far over the limit', `${head},"task":{"a":${nest(600)}}}`, ['too_deep']);
 raw('too large', `${head}}${' '.repeat(256 * 1024)}`, ['too_large']);
 
+// Design: the kinds of task.
+add('a program that does not parse', {...design, program: 'fn f(x) { return x }'}, ['program']);
+add('parameters that are not the inputs', {...design, program: 'fn f(y) { return y; }'}, ['program']);
+add('hidden mutants', {...design, task: {...task, hidden: true, spec: 'Returns its input.'}}, []);
+add('hidden is not a boolean', {...design, task: {...task, hidden: 1}}, ['task']);
+add('a long spec', {...design, task: {...task, spec: 'x'.repeat(2001)}}, ['task']);
+add('an unknown kind', {...design, task: {kind: 'toString'}}, ['task']);
+const bva = {kind: 'bva', partitions: {x: [3, 7]}, maxTests: 8};
+const noProgram = {schema: 'testlab-v1', module: 'design', inputs: [input]};
+add('boundary values without a program', {...noProgram, task: bva}, []);
+add('boundary values without inputs', {schema: 'testlab-v1', module: 'design', task: bva}, ['inputs', 'task']);
+const badBva = (name, partitions) => add(name, {...design, task: {...bva, partitions}}, ['task']);
+badBva('no partitions', {});
+badBva('partitions of an unknown input', {y: [3]});
+badBva('a class that starts at the smallest value', {x: [0]});
+badBva('a class that starts above the largest value', {x: [11]});
+badBva('class starts out of order', {x: [7, 3]});
+badBva('no class start', {x: []});
+const table = {kind: 'table', conditions: ['a', 'b'], actions: [{name: 'go', when: 'c1 and not c2'}]};
+const bare = {schema: 'testlab-v1', module: 'design'};
+add('a decision table', {...bare, task: {...table, impossible: 'c1 and c2', form: 'graph', maxRules: 4}}, []);
+const badTable = (name, change) => add(name, {...bare, task: {...table, ...change}}, ['task']);
+badTable('a condition that is not there', {actions: [{name: 'go', when: 'c3'}]});
+badTable('an expression that does not parse', {actions: [{name: 'go', when: 'c1 and'}]});
+badTable('an action without a name', {actions: [{when: 'c1'}]});
+badTable('too many conditions', {conditions: Array(7).fill('a')});
+badTable('no actions', {actions: []});
+badTable('an unknown form', {form: 'tree'});
+const pairs = {kind: 'pairwise', parameters: [{name: 'a', values: ['1', '2']}, {name: 'b', values: ['1', '2']}], maxCases: 4};
+add('pairs', {...bare, task: pairs}, []);
+add('one parameter', {...bare, task: {...pairs, parameters: [pairs.parameters[0]]}}, ['task']);
+add('one value', {...bare, task: {...pairs, parameters: [pairs.parameters[0], {name: 'b', values: ['1']}]}}, ['task']);
+add('pairs without maxCases', {...bare, task: {kind: 'pairwise', parameters: pairs.parameters}}, ['task']);
+
 writeFileSync(new URL('schema-vectors.json', import.meta.url), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
 process.stdout.write(`${cases.length} cases\n`);
