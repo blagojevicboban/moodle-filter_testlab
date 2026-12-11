@@ -1,0 +1,59 @@
+{{!
+    @template filter_testlab/jest
+
+    The unit testing workspace.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * id - unique prefix of the element ids
+    * title - optional, title of the exercise
+    * cancheck - whether the tests can be checked against mutants
+    * readonly - whether nothing can be run or changed
+    * files - path, index, first, locked, fixed (not for the student to change), content
+
+    Example context (json):
+    {
+        "id": "testlab-jest-1",
+        "title": "Shopping cart",
+        "cancheck": true,
+        "readonly": false,
+        "files": [
+            {"path": "tests/cart.test.js", "index": 0, "first": true, "locked": false, "fixed": false, "content": ""},
+            {"path": "src/cart.js", "index": 1, "first": false, "locked": true, "fixed": true, "content": "export const a = 1;"}
+        ]
+    }
+}}
+<div class="filter-testlab-card filter-testlab-jest">
+    {{#title}}
+    <div class="filter-testlab-title">{{.}}</div>
+    {{/title}}
+    <div class="filter-testlab-tabs nav nav-tabs" role="tablist" aria-label="{{#str}}files, filter_testlab{{/str}}">
+        {{#files}}
+        <button type="button" role="tab" class="nav-link{{#first}} active{{/first}}" id="{{id}}-tab-{{index}}"
+                aria-controls="{{id}}-panel-{{index}}" aria-selected="{{#first}}true{{/first}}{{^first}}false{{/first}}"
+                tabindex="{{#first}}0{{/first}}{{^first}}-1{{/first}}">{{path}}{{#fixed}}
+            <span class="filter-testlab-locked">{{#str}}readonlyfile, filter_testlab{{/str}}</span>{{/fixed}}</button>
+        {{/files}}
+    </div>
+    {{#files}}
+    <div role="tabpanel" id="{{id}}-panel-{{index}}" aria-labelledby="{{id}}-tab-{{index}}" {{^first}}hidden{{/first}}>
+        <textarea class="form-control filter-testlab-source" rows="14" spellcheck="false" data-path="{{path}}"
+                  aria-label="{{path}}" {{#locked}}readonly{{/locked}}>{{content}}</textarea>
+    </div>
+    {{/files}}
+    {{^readonly}}
+    <div class="filter-testlab-toolbar">
+        <button type="button" class="btn btn-primary btn-sm" data-action="run">{{#str}}run, filter_testlab{{/str}}</button>
+        {{#cancheck}}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="check">{{#str}}check, filter_testlab{{/str}}</button>
+        {{/cancheck}}
+        <button type="button" class="btn btn-link btn-sm" data-action="reset">{{#str}}reset, filter_testlab{{/str}}</button>
+        <label class="filter-testlab-watch">
+            <input type="checkbox" data-region="watch"> {{#str}}watch, filter_testlab{{/str}}
+        </label>
+    </div>
+    <div data-region="results" aria-live="polite"></div>
+    {{/readonly}}
+</div>

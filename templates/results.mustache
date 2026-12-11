@@ -1,0 +1,72 @@
+{{!
+    @template filter_testlab/results
+
+    The report of a run of the tests.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * ok - whether every test passed
+    * summary - counts of the tests
+    * tests - name, status, state (pass, fail, skip), message, note, hasdiff, expected, received
+    * haserrors, errors - file and message of files that could not run
+    * haslogs, logs - what the files wrote to the console
+    * grade - optional, full, text, mutants (killed, text)
+
+    Example context (json):
+    {
+        "ok": false,
+        "summary": "1 passed, 1 failed, 0 skipped",
+        "tests": [
+            {"name": "adds", "status": "passed", "state": "pass"},
+            {"name": "limit", "status": "failed", "state": "fail", "message": "toBe: expected 1, received 2",
+             "hasdiff": true, "expected": "1", "received": "2"}
+        ],
+        "haserrors": false,
+        "haslogs": false,
+        "grade": {"full": false, "text": "Killed 1 of 2 mutants.", "mutants": [{"killed": true, "text": "Mutant 1: killed"}]}
+    }
+}}
+<div class="filter-testlab-results">
+    {{#grade}}
+    <div class="filter-testlab-grade {{#full}}filter-testlab-pass{{/full}}{{^full}}filter-testlab-fail{{/full}}">
+        <div>{{text}}</div>
+        <ul>
+            {{#mutants}}
+            <li class="{{#killed}}filter-testlab-pass{{/killed}}{{^killed}}filter-testlab-fail{{/killed}}">{{text}}</li>
+            {{/mutants}}
+        </ul>
+    </div>
+    {{/grade}}
+    <div class="filter-testlab-summary {{#ok}}filter-testlab-pass{{/ok}}{{^ok}}filter-testlab-fail{{/ok}}">{{summary}}</div>
+    {{#haserrors}}
+    <div class="filter-testlab-heading">{{#str}}result_errors, filter_testlab{{/str}}</div>
+    <ul>
+        {{#errors}}
+        <li class="filter-testlab-fail">{{file}}: {{message}}</li>
+        {{/errors}}
+    </ul>
+    {{/haserrors}}
+    <ul class="filter-testlab-tests">
+        {{#tests}}
+        <li>
+            <span class="filter-testlab-status filter-testlab-{{state}}">{{status}}</span> {{name}}
+            {{#note}}<span class="filter-testlab-note">{{.}}</span>{{/note}}
+            {{#message}}<div class="filter-testlab-message">{{.}}</div>{{/message}}
+            {{#hasdiff}}
+            <dl class="filter-testlab-rows">
+                <dt>{{#str}}result_expected, filter_testlab{{/str}}</dt>
+                <dd><code>{{expected}}</code></dd>
+                <dt>{{#str}}result_received, filter_testlab{{/str}}</dt>
+                <dd><code>{{received}}</code></dd>
+            </dl>
+            {{/hasdiff}}
+        </li>
+        {{/tests}}
+    </ul>
+    {{#haslogs}}
+    <div class="filter-testlab-heading">{{#str}}result_logs, filter_testlab{{/str}}</div>
+    <pre class="filter-testlab-code">{{logs}}</pre>
+    {{/haslogs}}
+</div>

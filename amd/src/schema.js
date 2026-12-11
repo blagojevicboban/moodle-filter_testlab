@@ -39,6 +39,7 @@ const MAX_U32 = 4294967295;
 const PRESET = /^[a-z0-9-]{1,64}$/;
 const NAME = /^[a-z][a-z0-9_]{0,31}$/;
 const PATH = /^(src|tests)\/[a-z0-9_][a-z0-9_.-]{0,59}\.js$/;
+const TEST_FILE = /^tests\/.*\.(test|spec)\.js$/;
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const isInRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
@@ -89,7 +90,8 @@ const isInputs = (inputs) => Array.isArray(inputs) && inputs.length >= 1 && inpu
     && new Set(inputs.map((input) => input.name)).size === inputs.length;
 
 /**
- * The files of a unit testing exercise: at most 16, at least one under src/ and one under tests/.
+ * The files of a unit testing exercise: at most 16, at least one under src/ and one test file (tests/*.test.js or
+ * *.spec.js).
  *
  * @param {*} files
  * @returns {boolean}
@@ -101,7 +103,52 @@ const isFiles = (files) => {
     const paths = Object.keys(files);
     return paths.length <= 16
         && paths.every((path) => PATH.test(path) && isText(files[path], 0, 50000))
-        && paths.some((path) => path.startsWith('src/')) && paths.some((path) => path.startsWith('tests/'));
+        && paths.some((path) => path.startsWith('src/')) && paths.some((path) => TEST_FILE.test(path));
+};
+
+/**
+ * One mutant or equivalent variant: a file under src/ with either its whole new content or one replacement.
+ *
+ * @param {*} change
+ * @param {Object} files
+ * @returns {boolean}
+ */
+const isChange = (change, files) => isObject(change) && typeof change.file === 'string' && change.file.startsWith('src/')
+    && has(files, change.file)
+    && (has(change, 'content')
+        ? onlyKeys(change, ['file', 'content']) && isText(change.content, 0, 50000)
+        : onlyKeys(change, ['file', 'find', 'replace']) && isText(change.find, 1, 5000) && isText(change.replace, 0, 5000));
+
+/**
+ * A list of at most so many items that all pass.
+ *
+ * @param {*} list
+ * @param {number} max
+ * @param {Function} test
+ * @returns {boolean}
+ */
+const isList = (list, max, test) => Array.isArray(list) && list.length <= max && list.every(test);
+
+/**
+ * The task of the unit testing module: all of it optional.
+ *
+ * @param {*} task
+ * @param {*} files the files of the same scenario
+ * @returns {boolean}
+ */
+const isJestTask = (task, files) => {
+    if (!isObject(task) || !onlyKeys(task, ['mutants', 'equivalent', 'killAtLeast', 'forbid', 'hidden'])) {
+        return false;
+    }
+    const known = isObject(files) ? files : {};
+    const change = (item) => isChange(item, known);
+    return (!has(task, 'mutants') || isList(task.mutants, 20, change))
+        && (!has(task, 'equivalent') || isList(task.equivalent, 10, change))
+        && (!has(task, 'killAtLeast')
+            || (Array.isArray(task.mutants) && isInRange(task.killAtLeast, 1, task.mutants.length)))
+        && (!has(task, 'forbid') || isList(task.forbid, 2, (word) => word === 'only' || word === 'skip'))
+        && (!has(task, 'hidden') || isList(task.hidden, 16,
+            (path) => typeof path === 'string' && path.startsWith('tests/') && has(known, path)));
 };
 
 /**
@@ -143,7 +190,8 @@ const validateContent = (config, errors) => {
     field('program', design, (v) => isText(v, 1, 20000));
     field('inputs', design, isInputs);
     field('files', jest, isFiles);
-    field('task', false, design ? isDesignTask : isObject);
+    const jestTask = (v) => isJestTask(v, config.files);
+    field('task', false, design ? isDesignTask : jest ? jestTask : isObject);
     field('constraints', false, jest ? (v) => isJestConstraints(v, config.files) : isObject);
 };
 

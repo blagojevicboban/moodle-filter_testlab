@@ -8,14 +8,18 @@ technicians (Prosvetni glasnik 12/2024). Tools are simulated, with no vendor nam
 TestLab is a family of three plugins: `filter_testlab` (this one: the laboratory), `tiny_testlab` (a TinyMCE button
 that inserts exercises) and `qtype_testlab` (quiz questions graded on the server).
 
-**Status: 0.1.0 alpha.** The skeleton: the `testlab-v1` format, the integer arithmetic and random generator, a trial of
-the test framework and a read-only view of an exercise. There is nothing to solve yet.
+**Status: 0.2.0 alpha.** JavaScript unit testing works: a workspace with the files in tabs, a mini test framework in
+the style of Jest (`describe`, `test`, `expect`, `jest.fn`, `spyOn`, `mock`, fake timers) that runs in the browser, and
+a check of the tests against mutants. The other modules are shown read only. What the framework supports and how it
+differs from the real tools: [docs/SEMANTICS.md](docs/SEMANTICS.md), section 5.
 
 ## Use
 
 ```html
-<div class="testlab-embed" data-testlab="1" data-preset="design-discount"></div>
+<div class="testlab-embed" data-testlab="1" data-preset="jest-cart"></div>
 ```
+
+Ready exercises: `jest-cart`, `jest-mock`, `design-discount`.
 
 or with a scenario of your own in `data-config` (JSON, format in [docs/SEMANTICS.md](docs/SEMANTICS.md)).
 

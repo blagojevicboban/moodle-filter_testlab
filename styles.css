@@ -57,3 +57,93 @@
 .filter-testlab-error {
     color: #ca3120;
 }
+
+.filter-testlab-tabs {
+    flex-wrap: wrap;
+}
+
+.filter-testlab-tabs button {
+    background: transparent;
+    font-family: monospace;
+    font-size: 0.875rem;
+}
+
+.filter-testlab-tabs button.active {
+    background: #fff;
+}
+
+.filter-testlab-locked {
+    font-family: sans-serif;
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+.filter-testlab-source {
+    font-family: monospace;
+    font-size: 0.875rem;
+    white-space: pre;
+}
+
+.filter-testlab-cm {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    max-height: 30rem;
+    overflow: auto;
+}
+
+.filter-testlab-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+}
+
+.filter-testlab-watch {
+    margin: 0 0 0 auto;
+}
+
+.filter-testlab-summary,
+.filter-testlab-grade {
+    font-weight: 600;
+}
+
+.filter-testlab-grade ul {
+    font-weight: normal;
+    margin-bottom: 0.25rem;
+}
+
+.filter-testlab-tests {
+    list-style: none;
+    padding-left: 0;
+}
+
+.filter-testlab-tests li {
+    margin-bottom: 0.25rem;
+}
+
+.filter-testlab-status {
+    display: inline-block;
+    min-width: 5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.filter-testlab-pass {
+    color: #1e6b30;
+}
+
+.filter-testlab-fail {
+    color: #b02a1b;
+}
+
+.filter-testlab-skip,
+.filter-testlab-note {
+    color: #6c757d;
+}
+
+.filter-testlab-message {
+    font-family: monospace;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+}
