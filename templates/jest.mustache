@@ -12,6 +12,7 @@
     * cancheck - whether the tests can be checked against mutants
     * readonly - whether nothing can be run or changed
     * isapi - whether the exercise is about a web service: a form for trying requests is added
+    * isweb - whether the exercise is about a web application: a panel for driving its page is added
     * files - path, index, first, locked, fixed (not for the student to change), content
 
     Example context (json):
@@ -21,6 +22,7 @@
         "cancheck": true,
         "readonly": false,
         "isapi": false,
+        "isweb": false,
         "files": [
             {"path": "tests/cart.test.js", "index": 0, "first": true, "locked": false, "fixed": false, "content": ""},
             {"path": "src/cart.js", "index": 1, "first": false, "locked": true, "fixed": true, "content": "export const a = 1;"}
@@ -82,6 +84,41 @@
         <div data-region="transcript" aria-live="polite"></div>
     </details>
     {{/isapi}}
+    {{#isweb}}
+    <details class="filter-testlab-try" data-region="webtry">
+        <summary>{{#str}}web_title, filter_testlab{{/str}}</summary>
+        <p class="text-muted small">{{#str}}web_hint, filter_testlab{{/str}}</p>
+        <div class="filter-testlab-tryform">
+            <div class="filter-testlab-tryline">
+                <select class="custom-select form-select" data-field="action" aria-label="{{#str}}web_action, filter_testlab{{/str}}">
+                    <option value="click">{{#str}}web_act_click, filter_testlab{{/str}}</option>
+                    <option value="fill">{{#str}}web_act_fill, filter_testlab{{/str}}</option>
+                    <option value="check">{{#str}}web_act_check, filter_testlab{{/str}}</option>
+                    <option value="uncheck">{{#str}}web_act_uncheck, filter_testlab{{/str}}</option>
+                    <option value="select">{{#str}}web_act_select, filter_testlab{{/str}}</option>
+                    <option value="press">{{#str}}web_act_press, filter_testlab{{/str}}</option>
+                    <option value="goto">{{#str}}web_act_goto, filter_testlab{{/str}}</option>
+                </select>
+                <select class="custom-select form-select" data-field="kind" aria-label="{{#str}}web_kind, filter_testlab{{/str}}">
+                    <option value="role">{{#str}}web_kind_role, filter_testlab{{/str}}</option>
+                    <option value="label">{{#str}}web_kind_label, filter_testlab{{/str}}</option>
+                    <option value="text">{{#str}}web_kind_text, filter_testlab{{/str}}</option>
+                    <option value="testid">{{#str}}web_kind_testid, filter_testlab{{/str}}</option>
+                    <option value="placeholder">{{#str}}web_kind_placeholder, filter_testlab{{/str}}</option>
+                    <option value="css">{{#str}}web_kind_css, filter_testlab{{/str}}</option>
+                </select>
+                <input type="text" class="form-control" data-field="locator" spellcheck="false" autocomplete="off"
+                       aria-label="{{#str}}web_locator, filter_testlab{{/str}}" placeholder="{{#str}}web_locator, filter_testlab{{/str}}">
+                <input type="text" class="form-control" data-field="value" spellcheck="false" autocomplete="off"
+                       aria-label="{{#str}}web_value, filter_testlab{{/str}}" placeholder="{{#str}}web_value, filter_testlab{{/str}}">
+                <button type="button" class="btn btn-primary btn-sm" data-action="addstep">{{#str}}web_add, filter_testlab{{/str}}</button>
+                <button type="button" class="btn btn-link btn-sm" data-action="undo">{{#str}}web_undo, filter_testlab{{/str}}</button>
+                <button type="button" class="btn btn-link btn-sm" data-action="clear">{{#str}}try_clear, filter_testlab{{/str}}</button>
+            </div>
+        </div>
+        <div data-region="webresult" aria-live="polite"></div>
+    </details>
+    {{/isweb}}
     <div data-region="results" aria-live="polite"></div>
     {{/readonly}}
 </div>

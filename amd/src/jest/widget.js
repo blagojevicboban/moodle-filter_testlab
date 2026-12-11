@@ -28,6 +28,7 @@ import {getStrings} from 'core/str';
 import {createEditor} from '../ui/editor';
 import {Sandbox} from './sandbox';
 import {mountTry} from './tryit';
+import {mountWebTry} from './webtry';
 import {resultsContext, STRINGS} from './results';
 
 /** Pause after the last edit before watch mode runs again. */
@@ -98,6 +99,7 @@ const workspaceContext = (config, options, id) => {
         cancheck: !options.readOnly && !!(task.mutants || []).length,
         readonly: !!options.readOnly,
         isapi: config.module === 'api',
+        isweb: config.module === 'web',
         files: paths.map((path, i) => {
             const canedit = editable.includes(path);
             return {
@@ -136,6 +138,7 @@ export const mount = async(element, config, options = {}) => {
     const watch = root.querySelector('[data-region="watch"]');
     const sandbox = new Sandbox(root);
     mountTry(root, config, sandbox, () => files());
+    mountWebTry(root, config, sandbox, () => files());
     const editors = new Map();
     let timer = null;
     let running = false;

@@ -599,7 +599,7 @@
             if (name === 'toThrow') {
                 return matchThrow(not, args[0], value, rejection);
             }
-            return verdict(name, not, MATCHERS[name].apply(null, [value].concat(args)));
+            return verdict(name, not, MATCHERS[name].apply({isNot: not}, [value].concat(args)));
         };
         var later = async function(name, args) {
             var value;

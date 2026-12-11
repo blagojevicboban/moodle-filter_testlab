@@ -1,0 +1,41 @@
+{{!
+    @template filter_testlab/webresult
+
+    The steps of a session on the page of a web application exercise, the page after each step, and the code of the test.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * entries - n, text (the step), ok, error, url, snapshot (the page as text), open (the last one)
+    * hascode - whether there is code to show
+    * code - the code of the test that does the steps
+
+    Example context (json):
+    {
+        "hascode": true,
+        "code": "await page.getByRole('button').click();",
+        "entries": [
+            {"n": 1, "text": "await page.getByRole('button').click();", "ok": true, "error": "", "url": "http://localhost:3000/",
+             "snapshot": "  main\n    h1 (heading)", "open": true}
+        ]
+    }
+}}
+<ol class="filter-testlab-transcript" start="0">
+    {{#entries}}
+    <li>
+        <details{{#open}} open{{/open}}>
+            <summary>
+                <code>{{text}}</code>
+                {{^ok}}<span class="badge badge-warning bg-warning text-dark">{{error}}</span>{{/ok}}
+                {{#url}}<span class="text-muted small">{{url}}</span>{{/url}}
+            </summary>
+            {{#snapshot}}<pre class="filter-testlab-body">{{snapshot}}</pre>{{/snapshot}}
+        </details>
+    </li>
+    {{/entries}}
+</ol>
+{{#hascode}}
+<p class="small mb-1">{{#str}}web_code, filter_testlab{{/str}}</p>
+<pre class="filter-testlab-body" data-region="webcode">{{code}}</pre>
+{{/hascode}}

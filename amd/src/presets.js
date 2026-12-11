@@ -219,6 +219,179 @@ const BOOKS_TEST = [
     '',
 ].join('\n');
 
+// The applications under test of the module web: pages as functions of the state, handlers of events (docs/SEMANTICS.md, 11).
+const LOGIN_APP = `// The application under test: a login page and a dashboard.
+// A page is a function of the state; h(tag, props, ...children) makes an element; app.goto() moves to another page.
+const {h} = require('testlab/web');
+
+module.exports = {
+    title: 'Portal',
+    start: '/login',
+    state: () => ({user: '', error: ''}),
+    routes: {
+        '/login': {
+            title: 'Sign in',
+            view: (state, app) => h('main', {},
+                h('h1', {}, 'Sign in'),
+                state.error ? h('p', {role: 'alert', class: 'error'}, state.error) : null,
+                h('form', {
+                    onsubmit: (s, a, event) => {
+                        const {username, password} = event.values;
+                        if (!username) {
+                            s.error = 'Username is required';
+                        } else if (password !== 'secret1') {
+                            s.error = 'Wrong username or password';
+                        } else {
+                            s.error = '';
+                            s.user = username;
+                            a.goto('/dashboard');
+                        }
+                    },
+                },
+                h('label', {for: 'username'}, 'Username'),
+                h('input', {id: 'username', name: 'username'}),
+                h('label', {for: 'password'}, 'Password'),
+                h('input', {id: 'password', name: 'password', type: 'password'}),
+                h('button', {type: 'submit'}, 'Sign in'))),
+        },
+        '/dashboard': {
+            title: 'Dashboard',
+            enter: (state, app) => {
+                if (!state.user) {
+                    app.goto('/login');
+                }
+            },
+            view: (state, app) => h('main', {},
+                h('h1', {}, 'Welcome, ' + state.user),
+                h('button', {
+                    onclick: (s, a) => {
+                        s.user = '';
+                        a.goto('/login');
+                    },
+                }, 'Log out')),
+        },
+    },
+};
+`;
+
+const LOGIN_TEST = `import app from '../src/app';
+import {launch} from 'testlab/web';
+
+// The page object: locators find elements, actions act on them, expect() waits for what it checks.
+test('a user with the right password reaches the dashboard', async() => {
+    const page = launch(app);
+    await page.getByLabel('Username').fill('ana');
+    await page.getByLabel('Password').fill('secret1');
+    await page.getByRole('button', {name: 'Sign in'}).click();
+    await expect(page).toHaveURL(/dashboard/);
+    await expect(page.getByRole('heading')).toHaveText('Welcome, ana');
+});
+`;
+
+const TODO_APP = `// The application under test: a list of tasks with a counter and a filter.
+const {h} = require('testlab/web');
+
+const visible = (state) => state.items.filter((item) => (
+    state.filter === 'all' || (state.filter === 'done') === item.done));
+
+module.exports = {
+    title: 'Tasks',
+    start: '/',
+    state: () => ({items: [{id: 1, text: 'Buy milk', done: false}], next: 2, draft: '', filter: 'all'}),
+    routes: {
+        '/': (state, app) => h('main', {},
+            h('h1', {}, 'Tasks'),
+            h('form', {
+                onsubmit: (s) => {
+                    const text = s.draft.trim();
+                    if (text) {
+                        s.items.push({id: s.next++, text, done: false});
+                        s.draft = '';
+                    }
+                },
+            },
+            h('label', {for: 'new'}, 'New task'),
+            h('input', {id: 'new', bind: 'draft', placeholder: 'What needs doing?'}),
+            h('button', {type: 'submit'}, 'Add')),
+            h('label', {}, 'Show', h('select', {bind: 'filter', 'aria-label': 'Filter'},
+                h('option', {value: 'all'}, 'All'),
+                h('option', {value: 'active'}, 'Active'),
+                h('option', {value: 'done'}, 'Done'))),
+            visible(state).length === 0 ? h('p', {id: 'empty'}, 'Nothing to do') : null,
+            h('ul', {}, visible(state).map((item) => h('li', {class: item.done ? 'task done' : 'task'},
+                h('input', {
+                    type: 'checkbox',
+                    'aria-label': 'Done: ' + item.text,
+                    checked: item.done,
+                    onchange: (s) => {
+                        item.done = !item.done;
+                    },
+                }),
+                h('span', {}, item.text),
+                h('button', {
+                    'aria-label': 'Delete ' + item.text,
+                    onclick: (s) => {
+                        s.items = s.items.filter((other) => other.id !== item.id);
+                    },
+                }, 'Delete')))),
+            h('p', {'data-testid': 'left'}, state.items.filter((item) => !item.done).length + ' left')),
+    },
+};
+`;
+
+const TODO_TEST = `import app from '../src/app';
+import {launch} from 'testlab/web';
+
+test('add a task', async() => {
+    const page = launch(app);
+    await page.getByLabel('New task').fill('Walk the dog');
+    await page.getByRole('button', {name: 'Add'}).click();
+    await expect(page.getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByText('Walk the dog')).toBeVisible();
+});
+`;
+
+const SAVE_APP = `// The application under test: a form that saves slowly and shows a message that goes away.
+const {h} = require('testlab/web');
+
+module.exports = {
+    title: 'Profile',
+    start: '/',
+    state: () => ({name: 'Ana', saving: false, saved: false, toast: ''}),
+    routes: {
+        '/': (state, app) => h('main', {},
+            h('h1', {}, 'Profile'),
+            h('label', {for: 'name'}, 'Display name'),
+            h('input', {id: 'name', bind: 'name'}),
+            h('button', {
+                disabled: state.saving,
+                onclick: (s, a) => {
+                    s.saving = true;
+                    a.after(800, (x) => {
+                        x.saving = false;
+                        x.toast = 'Saved ' + x.name;
+                        a.after(3000, (y) => {
+                            y.toast = '';
+                        });
+                    });
+                },
+            }, state.saving ? 'Saving...' : 'Save'),
+            state.toast ? h('div', {role: 'status', class: 'toast'}, state.toast) : null),
+    },
+};
+`;
+
+const SAVE_TEST = `import app from '../src/app';
+import {launch} from 'testlab/web';
+
+test('saving shows a message', async() => {
+    const page = launch(app);
+    await page.getByLabel('Display name').fill('Marko');
+    await page.getByRole('button', {name: 'Save'}).click();
+    await expect(page.getByRole('status')).toHaveText('Saved Marko');
+});
+`;
+
 const NOTES_SERVICE = [
     '// The service under test: private notes. Everyone can read, a signed in user can write, only an admin can delete.',
     "// POST /login {username, password} gives {token}; send it as the header Authorization: Bearer <token>.",
@@ -528,6 +701,66 @@ export const PRESETS = [
             killAtLeast: 3,
         },
         constraints: {editable: ['tests/shop.test.js'], timeoutMs: 3000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'web',
+        preset: 'web-login',
+        meta: {seed: 8},
+        files: {'src/app.js': LOGIN_APP, 'tests/login.test.js': LOGIN_TEST},
+        task: {
+            mutants: [
+                {file: 'src/app.js', find: "if (!username) {", replace: 'if (false) {'},
+                {file: 'src/app.js', find: "password !== 'secret1'", replace: "password === ''"},
+                {file: 'src/app.js', find: "a.goto('/dashboard');", replace: "a.goto('/');"},
+                {file: 'src/app.js', find: "if (!state.user) {", replace: 'if (false) {'},
+                {file: 'src/app.js', find: "s.user = '';\n                        a.goto", replace: 'a.goto'},
+                {file: 'src/app.js', find: "'Wrong username or password'", replace: "'Wrong password'"},
+                {file: 'src/app.js', find: "{role: 'alert', class: 'error'}", replace: "{role: 'alert', hidden: true}"},
+            ],
+            killAtLeast: 6,
+        },
+        constraints: {editable: ['tests/login.test.js'], timeoutMs: 3000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'web',
+        preset: 'web-todo',
+        meta: {seed: 10},
+        files: {'src/app.js': TODO_APP, 'tests/todo.test.js': TODO_TEST},
+        task: {
+            mutants: [
+                {file: 'src/app.js', find: 'if (text) {', replace: 'if (true) {'},
+                {file: 'src/app.js', find: "state.items.filter((item) => !item.done).length + ' left'",
+                    replace: "state.items.length + ' left'"},
+                {file: 'src/app.js', find: "=== 'done') === item.done", replace: "=== 'done') !== item.done"},
+                {file: 'src/app.js', find: 'other.id !== item.id', replace: 'other.id === item.id'},
+                {file: 'src/app.js', find: "{id: 'empty'}", replace: "{id: 'empty', hidden: true}"},
+                {file: 'src/app.js', find: "s.draft = '';", replace: ''},
+                {file: 'src/app.js', find: 'item.done = !item.done;', replace: 'item.done = true;'},
+            ],
+            killAtLeast: 6,
+        },
+        constraints: {editable: ['tests/todo.test.js'], timeoutMs: 3000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'web',
+        preset: 'web-wait',
+        meta: {seed: 12},
+        files: {'src/app.js': SAVE_APP, 'tests/save.test.js': SAVE_TEST},
+        task: {
+            mutants: [
+                {file: 'src/app.js', find: 'disabled: state.saving,', replace: 'disabled: false,'},
+                {file: 'src/app.js', find: 'a.after(3000,', replace: 'a.after(30000,'},
+                {file: 'src/app.js', find: "'Saved ' + x.name", replace: "'Saved'"},
+                {file: 'src/app.js', find: "state.saving ? 'Saving...' : 'Save'", replace: "'Save'"},
+                {file: 'src/app.js', find: 'a.after(800,', replace: 'a.after(8000,'},
+                {file: 'src/app.js', find: "y.toast = '';", replace: ''},
+            ],
+            killAtLeast: 5,
+        },
+        constraints: {editable: ['tests/save.test.js'], timeoutMs: 3000},
     },
 ];
 

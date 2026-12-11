@@ -14,4 +14,8 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
 - [x] Faza D (0.5.0): veb servisi, model servisa i API klijent, `api_test`.
       Posle faze D, po potrebi: zbirke zahteva sa izdvajanjem iz odgovora kao poseban prikaz, generator mutanata za model
       servisa, HEAD i OPTIONS.
-- [ ] Faza E-H: veb aplikacije, opterećenje, dokumenta, 1.0.0.
+- [x] Faza E (0.6.0): veb aplikacije, model aplikacije i objekat stranice, lokatori, radnje, provere koje čekaju u
+      virtuelnom vremenu, `web_test`, panel za ručno vođenje stranice i zapis testa.
+      Posle faze E, po potrebi: `hover`, prevlačenje, više stranica, stvarna WebLab stranica kao aplikacija pod testom
+      (pitanje 2 iz plana), crtanje stranice iz modela u okviru, generator mutanata za model aplikacije.
+- [ ] Faza F-H: opterećenje, dokumenta, 1.0.0.

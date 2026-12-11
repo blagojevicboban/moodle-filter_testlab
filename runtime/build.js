@@ -229,14 +229,14 @@
     /**
      * Grade a response.
      *
-     * @param {string} check jest_suite, jest_impl or api_test (graded as jest_suite)
+     * @param {string} check jest_suite, jest_impl, api_test or web_test (the last two are graded as jest_suite)
      * @param {object} config
      * @param {Object<string, string>} student the files of the response
      * @param {Function} run async (files, timeoutMs) => report
      * @returns {Promise<object>}
      */
     var judge = function(check, config, student, run) {
-        var judges = {'jest_suite': judgeSuite, 'jest_impl': judgeImpl, 'api_test': judgeSuite};
+        var judges = {'jest_suite': judgeSuite, 'jest_impl': judgeImpl, 'api_test': judgeSuite, 'web_test': judgeSuite};
         return judges[check](config, merge(config, student), run).then(function(result) {
             result.check = check;
             return result;

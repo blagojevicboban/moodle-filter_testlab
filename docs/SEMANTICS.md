@@ -350,4 +350,98 @@ collection that is run in order (the tests are JavaScript, so a collection is a 
 
 ## 11. Page model, web driver and virtual time
 
-*Not specified yet (phase E).*
+The module `web` is unit testing of a web application. There is no browser: the application is a model in plain
+JavaScript, the file `src/app.js`, and `runtime/web.js` gives the tests a page object with the names of Playwright
+(locators, actions, assertions that wait). A scenario is as `jest`: `files` has `src/app.js` (the model, not for the
+student) and the test files, `task.mutants` change the model, the check is `web_test` (graded as `jest_suite`).
+
+### 11.1 The model of an application
+
+```js
+const {h} = require('testlab/web');
+module.exports = {
+    title: 'Portal',            // a string or (state, app) => string; a route can have its own title
+    baseUrl: 'http://localhost:3000',   // default; page.url() is baseUrl + path
+    start: '/login',            // default '/'
+    state: () => ({user: ''}),  // the state of one page load (a function, or JSON data)
+    init: (state, app) => {},   // after every load
+    routes: {
+        '/login': (state, app) => h('main', {}, h('h1', {}, 'Sign in')),
+        '/items/:id': {title: 'Item', enter: (state, app) => {}, view: (state, app) => h(...)},
+    },
+};
+```
+
+`h(tag, props, ...children)` makes an element; children are elements, texts, numbers, arrays (flattened) and `null`/`false`
+(dropped). A page is a function of the state: after every event the page is drawn again. An unknown path shows a page
+"Not Found". `enter` runs on every navigation to the route and may redirect with `app.goto()` (at most 10 redirects).
+
+Props: `id`, `class`, `name`, `type`, `href`, `value`, `placeholder`, `for`, `role`, `aria-*`, `data-testid`, `title`, `alt`,
+`hidden`, `disabled`, `readonly`, `checked`, `selected`, `style` (only `display: none` counts), `visible: false`, and the
+handlers `onclick`, `oninput`, `onchange`, `onkeydown`, `onsubmit` as `(state, app, event) => ...`. A handler that returns
+`false` or calls `event.preventDefault()` stops the default action. `event.values` of a submit holds the named fields of
+the form; `event.value`, `event.checked` and `event.key` are the others.
+
+`app` in handlers: `goto(path)`, `back()`, `after(ms, fn)` (a timer of virtual time, `fn(state, app)`), `cancel(id)`, `now()`,
+`params`, `query`, `path` and `storage` (`getItem`, `setItem`, `removeItem`, `clear`; it survives `reload()` and `goto()`).
+
+Form fields. A field with `bind: 'a.b'` reads and writes that path of the state. A field with `value` (or `checked`) and a
+handler is *controlled*: the page does not keep what the student did, the handler has to change the state. Any other field
+is kept by the page, until `goto()` or `reload()` (a full load: the state starts again, only `storage` stays).
+
+### 11.2 The page
+
+`launch(app)` gives a page at the start route. `goto(url)` (a path, or an address that begins with `baseUrl`; any other
+address is "No network"), `reload()`, `goBack()`, `url()`, `title()`, `snapshot()` (the page as indented text, as in the
+failure messages), `waitForURL`, `waitForTimeout(ms)`, `setDefaultTimeout(ms)` (5000 ms), `keyboard.press` and
+`keyboard.type` (the element with the focus), `close()`. Actions and reads return promises, but the work is done at once;
+a test that forgets `await` still does what it says.
+
+Locators (lazy, they look again on every use): `locator(css)`, `getByRole(role, {name, exact, checked, disabled, level,
+hidden})`, `getByText`, `getByLabel`, `getByPlaceholder`, `getByTestId`, and `first()`, `last()`, `nth(i)`, `filter({hasText,
+hasNotText, has})`, and a locator inside a locator. A text matches as a substring without case, or as a whole with
+`{exact: true}`, or as a regular expression. `getByText` finds the smallest element that has the text. Hidden elements are
+not found by role.
+
+The CSS selectors: tag, `#id`, `.class`, `[a]`, `[a=v]` (also `^=`, `$=`, `*=`, `~=`, `|=`), `:first-child`, `:last-child`,
+`:nth-child(n)`, `:has-text("...")`, `:checked`, `:disabled`, `:enabled`, the combinators space and `>`, and lists with `,`.
+Anything else is an error that says what is supported.
+
+Roles: implicit from the tag (`button`, `link` for `a[href]`, `textbox`, `checkbox`, `radio`, `combobox`, `heading`, `list`,
+`listitem`, `navigation`, `main`, `form`, `table`, `row`, `cell`, `img`, `dialog`, ...) or the `role` prop. The name: `aria-label`,
+the label of a field (`label[for]` or a wrapping label), the text, `alt`, `value` of a button, `placeholder`, `title`.
+
+### 11.3 Actions, strict mode, waiting
+
+`click`, `dblclick`, `fill`, `clear`, `check`, `uncheck`, `selectOption`, `press`, `focus`, `waitFor({state})`.
+Reads without waiting: `count`, `textContent`, `innerText`, `inputValue`, `getAttribute`, `allTextContents`, `isVisible`,
+`isHidden`, `isEnabled`, `isDisabled`, `isChecked`, `all`.
+
+An action needs one element (**strict mode**): a locator that finds several is an error with the elements listed. It waits
+until the element is visible and enabled (and, for `fill`, editable), and gives up after the timeout with the page in the
+message. A click on a checkbox or a radio changes it, on a link goes to its `href`, on a submit button submits the form;
+`press('Enter')` in a field submits its form.
+
+**Virtual time.** The page has a clock of its own, 0 at the start, that only moves when something waits. A wait runs the
+timers of the application (`app.after`) that fall before the deadline; when none is left it jumps to the deadline and
+gives up. Nothing waits in real time, so the tests are fast and the same on every run.
+
+### 11.4 Assertions
+
+On a locator: `toBeVisible`, `toBeHidden` (also when nothing is found), `toBeEnabled`, `toBeDisabled`, `toBeChecked`,
+`toHaveCount`, `toHaveText` (the whole text, spaces normalised; an array for several elements), `toContainText`, `toHaveValue`,
+`toHaveAttribute(name, value?)`, `toHaveClass`. On the page: `toHaveURL` (a path, a whole address or a regular expression),
+`toHaveTitle`. Each takes `{timeout}` last. They retry in virtual time until they hold, and with `.not` until they stop
+holding; the message after the timeout has what was found and the page as text.
+
+### 11.5 Mutants and the exercises
+
+A mutant is a change of `src/app.js` (find and replace), as in the other modules; the mutants worth having are a missing
+validation, a wrong route, a wrong text, a count that is off, an element that stays hidden, a timer that is too long, a
+guard that is missing. Ready exercises: `web-login`, `web-todo`, `web-wait`. Coverage is not shown (the model is data).
+
+### 11.6 Not done
+
+A real DOM and CSS (visibility is the props above, not the layout), `hover`, drag and drop, files, several pages or tabs,
+dialogs, iframes, network requests of the application (the module `api` has the service), the accessibility tree of
+Playwright (`toMatchAriaSnapshot`), traces. A page of WebLab as the application under test is left for later.

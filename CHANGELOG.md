@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 (2026-12-12)
+
+Web application testing.
+
+- New module `web`: the student writes tests for a simulated web application with the page object of a web driver. The
+  application is the model in `src/app.js` (pages as functions of the state, handlers of events, timers); the built-in module
+  `testlab/web` gives `launch` and `h`.
+- Locators (role, label, text, test id, placeholder, CSS), actions (`click`, `fill`, `check`, `selectOption`, `press`, ...),
+  strict mode, and assertions (`toBeVisible`, `toHaveText`, `toHaveURL`, ...) that wait in virtual time. The failure messages
+  show the page as text.
+- Mutated applications are changes of the model, graded as the mutants of unit testing.
+- The panel "Drive the page": steps by hand on a fresh page, the page after each step, and the steps written as the code of a
+  test (the recorder).
+- Three ready exercises: `web-login`, `web-todo`, `web-wait`.
+- `runtime/web.js` is a new script; the runner program reads it when it is sent (`sources.web`). Matchers get `this.isNot`
+  (needed by the assertions that wait).
+- Documented in `docs/SEMANTICS.md`, section 11.
+
 ## 0.5.0 (2026-12-11)
 
 Web service testing.

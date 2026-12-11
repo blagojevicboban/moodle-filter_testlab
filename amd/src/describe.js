@@ -43,7 +43,7 @@ export const sections = (config) => {
         const rows = config.inputs.map(({name, min, max}) => ({name, text: `${min} … ${max}`}));
         result.push({heading: 'section_inputs', rows});
     }
-    if (config.module === 'jest' || config.module === 'api') {
+    if (['jest', 'api', 'web'].includes(config.module)) {
         Object.keys(config.files).sort().forEach((path) => result.push({title: path, code: config.files[path], rows: []}));
     }
     if (config.module === 'design' && config.task !== undefined) {

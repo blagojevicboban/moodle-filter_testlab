@@ -55,6 +55,9 @@ const FRAME = `window.addEventListener('message', function(e) {
 
 let runtime = null;
 
+/** The check that grades a module (the others are graded as a jest suite). */
+const CHECKS = {api: 'api_test', web: 'web_test'};
+
 /**
  * Load a plain script of the plugin that registers itself as an AMD module.
  *
@@ -93,8 +96,9 @@ export const loadRuntime = () => {
             requireFile('runtime/cover.js'),
             fetchFile('runtime/jest.js'),
             fetchFile('runtime/service.js'),
-        ]).then(([acorn, transform, build, cover, engine, service]) => (
-            {acorn, transform: transform.transform, build, cover, engine, service}));
+            fetchFile('runtime/web.js'),
+        ]).then(([acorn, transform, build, cover, engine, service, web]) => (
+            {acorn, transform: transform.transform, build, cover, engine, service, web}));
         runtime.catch(() => {
             runtime = null;
         });
@@ -160,7 +164,7 @@ export class Sandbox {
      * @returns {Promise<Object>} the report
      */
     async run(files, seed, timeout, coverage) {
-        const {acorn, transform, build, cover, engine, service} = await loadRuntime();
+        const {acorn, transform, build, cover, engine, service, web} = await loadRuntime();
         const {scripts, errors} = build.prepare(transform, acorn, files, coverage ? cover : null);
         if (errors.length) {
             return build.broken(errors);
@@ -168,6 +172,7 @@ export class Sandbox {
         const code = [
             engine,
             service,
+            web,
             ...scripts.map((script) => script.code),
             // The way back is taken before any file runs.
             `(function(send) { self.postMessage = undefined; __testlab.start({seed: ${Number(seed) || 0}}, send); })`
@@ -204,10 +209,10 @@ export class Sandbox {
         const run = (variant, timeout, coverage) => this.run(variant, seed, timeout, coverage);
         if (!check) {
             const timeout = (config.constraints || {}).timeoutMs || 2000;
-            // The model of a service is data: its coverage says nothing.
-            return {report: await run(build.merge(config, files), timeout, config.module !== 'api'), grade: null};
+            // The model of a service or of an application is data: its coverage says nothing.
+            return {report: await run(build.merge(config, files), timeout, !['api', 'web'].includes(config.module)), grade: null};
         }
-        const grade = await build.judge(config.module === 'api' ? 'api_test' : 'jest_suite', config, files, run);
+        const grade = await build.judge(CHECKS[config.module] || 'jest_suite', config, files, run);
         return {report: grade.report, grade};
     }
 }

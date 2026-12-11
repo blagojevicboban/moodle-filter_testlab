@@ -182,6 +182,14 @@ add('api without files', {schema: 'testlab-v1', module: 'api'}, ['files']);
 add('api without the model of the service', {...api, files: {'src/other.js': '', 'tests/api.test.js': ''}}, ['files']);
 add('api with a bad task', {...api, task: {killAtLeast: 1}}, ['task']);
 add('api without a test file', {...api, files: {'src/service.js': ''}}, ['files']);
+// The module web: the model of the application is src/app.js.
+const web = {schema: 'testlab-v1', module: 'web', files: {'src/app.js': 'module.exports = {routes: {}};', 'tests/web.test.js': ''}};
+add('minimal web', web, []);
+add('every field of web', {...web, preset: 'web-login', meta: {title: 'x', seed: 8}, task: {mutants: [{file: 'src/app.js', find: 'routes', replace: 'x'}],
+    killAtLeast: 1}, constraints: {editable: ['tests/web.test.js'], timeoutMs: 3000}}, []);
+add('web without files', {schema: 'testlab-v1', module: 'web'}, ['files']);
+add('web without the model of the application', {...web, files: {'src/service.js': '', 'tests/web.test.js': ''}}, ['files']);
+add('web with a bad task', {...web, task: {killAtLeast: 1}}, ['task']);
 
 writeFileSync(new URL('schema-vectors.json', import.meta.url), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
 process.stdout.write(`${cases.length} cases\n`);
