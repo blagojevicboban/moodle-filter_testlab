@@ -1,0 +1,110 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_testlab/loadresult
+
+    The result of a load test run by hand: figures, endpoints, charts and the table by second.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * error - optional, why nothing could be run
+    * figures - label, value
+    * endpoints - url, requests, errors, mean, p95
+    * latency, rate - label, points (of a polyline), max
+    * timeline - t, users, throughput, errors, p95, busy, queued
+    * code - the plan as the code of a test
+
+    Example context (json):
+    {
+        "figures": [{"label": "95th percentile", "value": "120 ms"}],
+        "endpoints": [{"url": "/home", "requests": 100, "errors": 0, "mean": 12.5, "p95": 30}],
+        "latency": {"label": "95th percentile by second", "points": "0,90 150,40 300,10", "max": "120 ms"},
+        "rate": {"label": "Responses by second", "points": "0,90 150,40 300,10", "max": "50 /s"},
+        "timeline": [{"t": 1, "users": 5, "throughput": 5, "errors": 0, "p95": 30, "busy": 1, "queued": 0}],
+        "code": "const result = simulate(system, {});"
+    }
+}}
+{{#error}}
+<div class="alert alert-warning" role="alert"><code>{{error}}</code></div>
+{{/error}}
+{{^error}}
+<dl class="filter-testlab-figures">
+    {{#figures}}
+    <div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+    {{/figures}}
+</dl>
+<div class="filter-testlab-charts">
+    {{#latency}}
+    <figure>
+        <figcaption class="small">{{label}} (max {{max}})</figcaption>
+        <svg viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="{{label}}">
+            <polyline points="{{points}}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline>
+        </svg>
+    </figure>
+    {{/latency}}
+    {{#rate}}
+    <figure>
+        <figcaption class="small">{{label}} (max {{max}})</figcaption>
+        <svg viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="{{label}}">
+            <polyline points="{{points}}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline>
+        </svg>
+    </figure>
+    {{/rate}}
+</div>
+<table class="table table-sm filter-testlab-table">
+    <caption class="sr-only visually-hidden">{{#str}}load_endpoints, filter_testlab{{/str}}</caption>
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}load_endpoint, filter_testlab{{/str}}</th>
+            <th scope="col">{{#str}}load_requests, filter_testlab{{/str}}</th>
+            <th scope="col">{{#str}}load_errors, filter_testlab{{/str}}</th>
+            <th scope="col">{{#str}}load_mean, filter_testlab{{/str}}</th>
+            <th scope="col">{{#str}}load_p95, filter_testlab{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#endpoints}}
+        <tr><th scope="row"><code>{{url}}</code></th><td>{{requests}}</td><td>{{errors}}</td><td>{{mean}} ms</td><td>{{p95}} ms</td></tr>
+        {{/endpoints}}
+    </tbody>
+</table>
+<details>
+    <summary>{{#str}}load_bysecond, filter_testlab{{/str}}</summary>
+    <table class="table table-sm filter-testlab-table">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}load_second, filter_testlab{{/str}}</th>
+                <th scope="col">{{#str}}load_users, filter_testlab{{/str}}</th>
+                <th scope="col">{{#str}}load_chartrate, filter_testlab{{/str}}</th>
+                <th scope="col">{{#str}}load_errors, filter_testlab{{/str}}</th>
+                <th scope="col">{{#str}}load_p95, filter_testlab{{/str}}</th>
+                <th scope="col">{{#str}}load_busy, filter_testlab{{/str}}</th>
+                <th scope="col">{{#str}}load_queue, filter_testlab{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#timeline}}
+            <tr><th scope="row">{{t}}</th><td>{{users}}</td><td>{{throughput}}</td><td>{{errors}}</td><td>{{p95}}</td><td>{{busy}}</td><td>{{queued}}</td></tr>
+            {{/timeline}}
+        </tbody>
+    </table>
+</details>
+<p class="small mb-1">{{#str}}load_code, filter_testlab{{/str}}</p>
+<pre class="filter-testlab-body">{{code}}</pre>
+{{/error}}

@@ -495,6 +495,114 @@ const SHOP_TEST = [
     '',
 ].join('\n');
 
+// The servers under test of the module load: a model in plain data, run by the simulator of testlab/load
+// (docs/SEMANTICS.md, 12). Times are in virtual milliseconds.
+const STORE_SYSTEM = [
+    '// The server under test: the front of a web shop. The tests run a plan of virtual users on it with simulate().',
+    '// workers: requests handled at the same time. queue: places to wait; a request that finds the queue full is refused (503).',
+    '// timeout: a user gives up after this long. cache.hitRate: the share of requests answered from the cache.',
+    'module.exports = {',
+    "    name: 'Shop',",
+    '    workers: 4,',
+    '    queue: 20,',
+    '    timeout: 2000,',
+    '    endpoints: {',
+    "        '/home': {ms: 20, jitter: 5, cache: {hitRate: 0.8, ms: 2}},",
+    "        '/product': {ms: 40, jitter: 10},",
+    "        '/cart': {ms: 60, jitter: 10},",
+    '    },',
+    '};',
+    '',
+].join('\n');
+
+const STORE_TEST = [
+    "import system from '../src/system';",
+    "import {simulate, capacity} from 'testlab/load';",
+    '',
+    "const steps = ['/home', '/product', '/cart'];",
+    '',
+    "describe('the shop under load', () => {",
+    "    test('a few users get a quick answer', () => {",
+    '        const result = simulate(system, {users: 5, duration: 20, think: 1000, steps});',
+    '        expect(result.errors).toBe(0);',
+    '        expect(result.p95).toBeLessThan(200);',
+    '    });',
+    '',
+    '    // Write more tests: a crowd that the server cannot serve (what happens to the errors and to the time?),',
+    '    // the slowest address, and how many users the shop serves with a 95th percentile under 500 ms (capacity()).',
+    '});',
+    '',
+].join('\n');
+
+const CATALOGUE_SYSTEM = [
+    '// The server under test: the catalogue of a library, on top of a database with a pool of connections.',
+    '// db.connections: queries run at the same time. A query without an index reads every row (rows / scanRowsPerMs);',
+    '// with an index it takes indexMs. Every row returned costs time to transfer (returns / fetchRowsPerMs).',
+    'module.exports = {',
+    "    name: 'Catalogue',",
+    '    workers: 8,',
+    '    queue: 30,',
+    '    timeout: 3000,',
+    '    db: {connections: 2, indexMs: 2, scanRowsPerMs: 1000, fetchRowsPerMs: 2000},',
+    '    endpoints: {',
+    "        '/search': {ms: 5, db: {queries: 1, rows: 200000, indexed: true, returns: 20}},",
+    "        '/book': {ms: 5, db: {queries: 2, rows: 200000, indexed: true, returns: 1}},",
+    "        '/export': {ms: 10, db: {queries: 1, rows: 200000, indexed: true, returns: 20000}},",
+    '    },',
+    '};',
+    '',
+].join('\n');
+
+const CATALOGUE_TEST = [
+    "import system from '../src/system';",
+    "import {simulate} from 'testlab/load';",
+    '',
+    "describe('the catalogue and its database', () => {",
+    "    test('a search is quick', () => {",
+    "        const result = simulate(system, {users: 2, duration: 20, think: 1000, steps: ['/search']});",
+    '        expect(result.errors).toBe(0);',
+    '        expect(result.p95).toBeLessThan(50);',
+    '    });',
+    '',
+    '    // Write more tests: the export (a very large result), the pool of connections when many users search at the same',
+    '    // time, and the share of the time that the database is busy (result.utilization.db).',
+    '});',
+    '',
+].join('\n');
+
+const TICKETS_SYSTEM = [
+    '// The server under test: the sale of tickets. The event page is cached, but buying locks the seats for a moment.',
+    '// lock: only one request at a time can hold a lock of the same name, so buying has a ceiling that more workers cannot lift.',
+    'module.exports = {',
+    "    name: 'Tickets',",
+    '    workers: 16,',
+    '    queue: 40,',
+    '    timeout: 4000,',
+    '    endpoints: {',
+    "        '/event': {ms: 15, jitter: 5, cache: {hitRate: 0.9, ms: 1}},",
+    "        '/buy': {ms: 10, lock: {name: 'seats', ms: 40}},",
+    '    },',
+    '};',
+    '',
+].join('\n');
+
+const TICKETS_TEST = [
+    "import system from '../src/system';",
+    "import {simulate} from 'testlab/load';",
+    '',
+    "describe('selling tickets', () => {",
+    "    test('browsing the event is quick', () => {",
+    "        const result = simulate(system, {users: 30, duration: 20, think: 500, steps: ['/event']});",
+    '        expect(result.errors).toBe(0);',
+    '        expect(result.p95).toBeLessThan(40);',
+    '    });',
+    '',
+    '    // Write more tests: how many purchases a second the server can make at the most (the lock), what happens to the',
+    '    // time of a purchase when many users buy at once, and how much the cache helps the event page.',
+    '});',
+    '',
+].join('\n');
+
 export const PRESETS = [
     {
         schema: 'testlab-v1',
@@ -761,6 +869,64 @@ export const PRESETS = [
             killAtLeast: 5,
         },
         constraints: {editable: ['tests/save.test.js'], timeoutMs: 3000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'load',
+        preset: 'load-shop',
+        meta: {seed: 14},
+        files: {'src/system.js': STORE_SYSTEM, 'tests/shop.test.js': STORE_TEST},
+        task: {
+            mutants: [
+                {file: 'src/system.js', find: 'workers: 4,', replace: 'workers: 2,'},
+                {file: 'src/system.js', find: 'queue: 20,', replace: 'queue: 500,'},
+                {file: 'src/system.js', find: 'workers: 4,', replace: 'workers: 8,'},
+                {file: 'src/system.js', find: "'/cart': {ms: 60,", replace: "'/cart': {ms: 200,"},
+                {file: 'src/system.js', find: 'hitRate: 0.8', replace: 'hitRate: 0'},
+                {file: 'src/system.js', find: "'/product': {ms: 40,", replace: "'/product': {ms: 120,"},
+            ],
+            killAtLeast: 5,
+        },
+        constraints: {editable: ['tests/shop.test.js'], timeoutMs: 8000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'load',
+        preset: 'load-db',
+        meta: {seed: 16},
+        files: {'src/system.js': CATALOGUE_SYSTEM, 'tests/catalogue.test.js': CATALOGUE_TEST},
+        task: {
+            mutants: [
+                {file: 'src/system.js', find: "'/search': {ms: 5, db: {queries: 1, rows: 200000, indexed: true,",
+                    replace: "'/search': {ms: 5, db: {queries: 1, rows: 200000, indexed: false,"},
+                {file: 'src/system.js', find: 'connections: 2,', replace: 'connections: 1,'},
+                {file: 'src/system.js', find: 'returns: 20000}', replace: 'returns: 200}'},
+                {file: 'src/system.js', find: "'/book': {ms: 5, db: {queries: 2,", replace: "'/book': {ms: 5, db: {queries: 6,"},
+                {file: 'src/system.js', find: 'fetchRowsPerMs: 2000', replace: 'fetchRowsPerMs: 200'},
+                {file: 'src/system.js', find: 'indexMs: 2,', replace: 'indexMs: 20,'},
+            ],
+            killAtLeast: 5,
+        },
+        constraints: {editable: ['tests/catalogue.test.js'], timeoutMs: 8000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'load',
+        preset: 'load-lock',
+        meta: {seed: 18},
+        files: {'src/system.js': TICKETS_SYSTEM, 'tests/tickets.test.js': TICKETS_TEST},
+        task: {
+            mutants: [
+                {file: 'src/system.js', find: "name: 'seats', ms: 40", replace: "name: 'seats', ms: 10"},
+                {file: 'src/system.js', find: "name: 'seats', ms: 40", replace: "name: 'seats', ms: 120"},
+                {file: 'src/system.js', find: 'hitRate: 0.9', replace: 'hitRate: 0'},
+                {file: 'src/system.js', find: 'workers: 16,', replace: 'workers: 2,'},
+                {file: 'src/system.js', find: 'queue: 40,', replace: 'queue: 4,'},
+                {file: 'src/system.js', find: "'/buy': {ms: 10,", replace: "'/buy': {ms: 200,"},
+            ],
+            killAtLeast: 5,
+        },
+        constraints: {editable: ['tests/tickets.test.js'], timeoutMs: 8000},
     },
 ];
 

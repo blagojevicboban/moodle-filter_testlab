@@ -112,7 +112,7 @@ const show = async(element) => {
         });
         return;
     }
-    if (config && ['jest', 'api', 'web'].includes(config.module)) {
+    if (config && ['jest', 'api', 'web', 'load'].includes(config.module)) {
         const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
         const title = (config.meta && config.meta.title)
             || await getString(presetKey || `module_${config.module}`, component);

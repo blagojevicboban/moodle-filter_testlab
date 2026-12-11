@@ -34,6 +34,7 @@ export const sources = {
     jest: read('../../runtime/jest.js'),
     service: read('../../runtime/service.js'),
     web: read('../../runtime/web.js'),
+    load: read('../../runtime/load.js'),
 };
 
 export const grade = (check, config, files = {}) => JSON.parse(execFileSync(process.execPath, [path('../../runtime/host.js')],

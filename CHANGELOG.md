@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0 (2026-12-12)
+
+Load and performance testing.
+
+- New module `load`: the student writes performance tests (the framework of unit testing) for a simulated server. The server is
+  the model in `src/system.js` (workers, waiting queue, timeout, cache, a database with a pool of
+  connections, indexes and large results, locks); the built-in module `testlab/load` gives `simulate`, `capacity` and `percentile`.
+- The simulator runs virtual users (ramp-up, think time, steps, loops) in virtual milliseconds with the seeded `xorshift32`, so
+  the same plan always gives the same figures: throughput, mean, 50th, 90th, 95th and 99th percentile, errors, results by
+  address and by second, utilization.
+- Mutated servers are changes of the model, graded as the mutants of unit testing.
+- The panel "Run a load test": a plan from a form, the figures, two charts, tables by address and by second, and the plan as
+  the code of a test.
+- Three ready exercises: `load-shop`, `load-db`, `load-lock`.
+- `runtime/load.js` is a new script; the runner program reads it when it is sent (`sources.load`).
+- Documented in `docs/SEMANTICS.md`, section 12.
+
 ## 0.6.0 (2026-12-12)
 
 Web application testing.

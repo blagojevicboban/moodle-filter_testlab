@@ -18,4 +18,8 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
       virtuelnom vremenu, `web_test`, panel za ručno vođenje stranice i zapis testa.
       Posle faze E, po potrebi: `hover`, prevlačenje, više stranica, stvarna WebLab stranica kao aplikacija pod testom
       (pitanje 2 iz plana), crtanje stranice iz modela u okviru, generator mutanata za model aplikacije.
-- [ ] Faza F-H: opterećenje, dokumenta, 1.0.0.
+- [x] Faza F (0.7.0): opterećenje i performanse, model servera i simulator, `testlab/load`, `load_find`, panel za pokretanje
+      plana, tri vežbe (`load-shop`, `load-db`, `load-lock`).
+      Posle faze F, po potrebi: slušaoci i izvoz izveštaja, korelacija odgovora, više mašina, mreža između korisnika i
+      servera, baza sa sopstvenim tabelama i zaključavanjem, generator mutanata za model servera.
+- [ ] Faza G-H: dokumenta, 1.0.0.

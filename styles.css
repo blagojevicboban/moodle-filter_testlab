@@ -353,3 +353,54 @@
     background: rgba(127, 127, 127, 0.1);
     border-radius: 0.25rem;
 }
+
+/* The panel for running a load test and its result. */
+.filter-testlab-field {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.875rem;
+    flex: 0 1 8rem;
+}
+
+.filter-testlab-tryline .filter-testlab-field input {
+    flex: 0 0 auto;
+    width: 100%;
+}
+
+.filter-testlab-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+}
+
+.filter-testlab-figures dt {
+    font-size: 0.75rem;
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.filter-testlab-figures dd {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.filter-testlab-charts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.filter-testlab-charts figure {
+    flex: 1 1 14rem;
+    margin: 0;
+}
+
+.filter-testlab-charts svg {
+    width: 100%;
+    height: 5.5rem;
+    border-left: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    overflow: visible;
+}

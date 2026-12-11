@@ -28,12 +28,12 @@ const design = {schema: 'testlab-v1', module: 'design', program: 'fn f(x) { retu
 const task = {kind: 'mutation_kill', mutants: 6, maxTests: 8, killAtLeast: 5};
 const files = {'src/cart.js': 'x', 'tests/cart.test.js': ''};
 const jest = {schema: 'testlab-v1', module: 'jest', files};
-const load = {schema: 'testlab-v1', module: 'load'};
+const load = {schema: 'testlab-v1', module: 'document'};
 const cases = [];
 const raw = (name, text, errors) => cases.push({name, raw: text, errors});
 const add = (name, config, errors) => raw(name, JSON.stringify(config), errors);
 const nest = (levels) => '['.repeat(levels) + ']'.repeat(levels);
-const head = '{"schema":"testlab-v1","module":"load"';
+const head = '{"schema":"testlab-v1","module":"document"';
 
 add('minimal design', design, []);
 add('every field of design', {...design, preset: 'design-discount', meta: {title: 'Popust na račun', seed: 11}, task}, []);
@@ -190,6 +190,14 @@ add('every field of web', {...web, preset: 'web-login', meta: {title: 'x', seed:
 add('web without files', {schema: 'testlab-v1', module: 'web'}, ['files']);
 add('web without the model of the application', {...web, files: {'src/service.js': '', 'tests/web.test.js': ''}}, ['files']);
 add('web with a bad task', {...web, task: {killAtLeast: 1}}, ['task']);
+// The module load: the model of the server is src/system.js.
+const load2 = {schema: 'testlab-v1', module: 'load', files: {'src/system.js': 'module.exports = {};', 'tests/load.test.js': ''}};
+add('minimal load', load2, []);
+add('every field of load', {...load2, preset: 'load-shop', meta: {title: 'x', seed: 14}, task: {mutants: [{file: 'src/system.js', find: 'module', replace: 'x'}],
+    killAtLeast: 1}, constraints: {editable: ['tests/load.test.js'], timeoutMs: 8000}}, []);
+add('load without files', {schema: 'testlab-v1', module: 'load'}, ['files']);
+add('load without the model of the server', {...load2, files: {'src/service.js': '', 'tests/load.test.js': ''}}, ['files']);
+add('load with a bad task', {...load2, task: {killAtLeast: 1}}, ['task']);
 
 writeFileSync(new URL('schema-vectors.json', import.meta.url), `[\n${cases.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
 process.stdout.write(`${cases.length} cases\n`);

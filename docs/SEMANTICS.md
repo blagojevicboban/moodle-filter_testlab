@@ -445,3 +445,84 @@ guard that is missing. Ready exercises: `web-login`, `web-todo`, `web-wait`. Cov
 A real DOM and CSS (visibility is the props above, not the layout), `hover`, drag and drop, files, several pages or tabs,
 dialogs, iframes, network requests of the application (the module `api` has the service), the accessibility tree of
 Playwright (`toMatchAriaSnapshot`), traces. A page of WebLab as the application under test is left for later.
+
+## 12. Load simulator and performance tests
+
+The module `load` is the performance testing of a server. Nothing is measured on a real machine: the server is a model in
+plain JavaScript, the file `src/system.js`, and `runtime/load.js` runs a plan of virtual users on it in virtual milliseconds.
+A scenario is as `jest`: `files` has `src/system.js` (the model, not for the student) and the test files, `task.mutants`
+change the model, the check is `load_find` (graded as `jest_suite`). The student writes performance requirements as tests
+(`expect(result.p95).toBeLessThan(500)`) and the mutated servers, slower or smaller or without a cache, must fail them.
+The built-in module is `testlab/load` with `simulate(system, plan)`, `capacity(system, plan, limits)` and `percentile(values, p)`.
+The simulator is a model, not a measurement: it shows how a queue, a pool and a lock behave, not how fast a real server is.
+
+### 12.1 The model of a server
+
+```js
+module.exports = {
+    name: 'Shop',
+    workers: 4,          // requests handled at the same time, 1 to 1000 (default 4)
+    queue: 20,           // places to wait, 0 to 100000 (default 50); a request that finds the queue full is refused (503)
+    timeout: 2000,       // ms after which a user gives up, status 0 (default 5000)
+    errorRate: 0,        // 0 to 1: the share of requests that fail by themselves (500), default 0
+    db: {connections: 2, indexMs: 2, scanRowsPerMs: 1000, fetchRowsPerMs: 2000},   // only if an endpoint uses the database
+    endpoints: {
+        '/home': {ms: 20, jitter: 5, cache: {hitRate: 0.8, ms: 2}},
+        '/search': {ms: 5, db: {queries: 1, rows: 200000, indexed: true, returns: 20}},
+        '/buy': {ms: 10, lock: {name: 'seats', ms: 40}},
+    },
+};
+```
+
+All times are whole milliseconds. A request is a list of stages that one worker does: a delay of `ms` (plus or minus `jitter`,
+from the generator), then the database queries, then the lock. A request that hits the cache (`hitRate` is the chance, decided
+by the generator) is only a delay of `cache.ms`. A query takes `indexMs` with an index, and without one the larger of `indexMs`
+and `rows / scanRowsPerMs` (rounded up); every query also pays `returns / fetchRowsPerMs` to move its rows. The database has
+`connections` places, and a query waits for a free one while its worker waits too. A lock is held by one request at a time
+for `lock.ms`, in the order of arrival; the lock is not taken on a cache hit.
+
+A request that arrives when every worker is busy waits in the queue (first come, first served), or is refused with 503 after
+1 ms when the queue is full. A user gives up at `timeout` (status 0): a request that waited is taken out of the queue, one
+that is already handled goes on and keeps its worker until it is done, but nobody waits for its answer.
+
+### 12.2 The plan
+
+```js
+simulate(system, {users: 50, rampUp: 10, duration: 60, think: 1000, thinkJitter: 200, loops: 0, seed: 1,
+    steps: ['/home', '/search']});
+```
+
+`users` (1 to 5000), `rampUp` seconds in which the users start evenly (the first at 0), `duration` seconds after which nobody
+sends a new request (1 to 600; the answers on the way are still counted), `think` ms of rest after every answer (plus or
+minus `thinkJitter`), `loops` rounds of the steps for each user (0 is until the end), `seed` for the generator
+(`xorshift32`; the same system and plan always give the same result, in the browser and on the runner), `steps` the
+addresses of one round, in order. More than 300000 requests, an unknown address and a wrong value are errors with a message.
+
+### 12.3 The result
+
+`requests`, `errors` (refused, timed out or failed; `errorRate` is their share from 0 to 1), `throughput` (successful answers
+per second of the whole run), `mean`, `min`, `max`, `p50`, `p90`, `p95`, `p99` (the nearest rank; a refusal says nothing about
+speed, so its 1 ms is left out of the times, but a timeout counts as `timeout` ms), `endpoints` (`requests`, `errors`, `mean`,
+`p95` per address), `timeline` (per second: `t`, `users`, `throughput`, `errors`, `p95`, `busy`, `queued`), `utilization`
+(`workers` and `db`: the mean share of the time they were busy), `maxBusy`, `maxQueue` and `duration` (seconds until the last
+answer). Check the errors as well as the times: an overloaded server that refuses most requests answers the rest quickly.
+
+`capacity(system, plan, {p95, p99, errorRate, from, to})` is the largest number of users, from 1 (or `from`) to `to`
+(default 500), for which the run keeps the 95th percentile under `p95`, the 99th under `p99` and the error rate at or under
+`errorRate` (default 0.01); 0 when even the smallest number is too much. It halves the range, so it needs the server to get no
+better with more users.
+
+### 12.4 Mutants and the exercises
+
+A mutant is a change of `src/system.js`: fewer workers, a smaller queue, no cache, a missing index, fewer connections, a longer
+lock, a slower endpoint. The tests that kill them state a limit: the time of a quiet server, the errors of a crowd, the
+throughput that a lock allows, the capacity within a limit. Ready exercises: `load-shop` (workers, queue, capacity),
+`load-db` (index, pool, large result), `load-lock` (cache, lock). The panel "Run a load test" runs a plan by hand and shows
+the figures, the charts of the 95th percentile and of the responses by second, a table by address and by second, and the plan
+as code. Coverage is not shown (the model is data).
+
+### 12.5 Not done
+
+Listeners and exports of a real load tool, timers other than the fixed think time, correlation of answers, steps that depend on
+earlier answers, several server machines, a network between the user and the server, memory, CPU cores, a database with its own
+tables and locks (a lock is a name of a resource), a real tool for the load of a database.

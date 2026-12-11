@@ -297,9 +297,9 @@ const isJestConstraints = (constraints, files) => isObject(constraints) && onlyK
  */
 const validateContent = (config, errors) => {
     const design = config.module === 'design';
-    // The modules api and web are unit testing of a service and of an application: the model is the file src/service.js
-    // or src/app.js.
-    const model = config.module === 'api' ? 'src/service.js' : config.module === 'web' ? 'src/app.js' : null;
+    // The modules api, web and load are unit testing of a service, of an application and of a server: the model is the file
+    // src/service.js, src/app.js or src/system.js.
+    const model = {api: 'src/service.js', web: 'src/app.js', load: 'src/system.js'}[config.module] || null;
     const jest = config.module === 'jest' || model !== null;
     const field = (key, required, test) => {
         if (has(config, key) ? !test(config[key]) : required) {
@@ -321,6 +321,7 @@ const validateContent = (config, errors) => {
         jest: jestTask,
         api: jestTask,
         web: jestTask,
+        load: jestTask,
     };
     field('task', coverage, has(taskTests, config.module) ? taskTests[config.module] : isObject);
     field('constraints', false, jest ? (v) => isJestConstraints(v, config.files) : isObject);

@@ -13,6 +13,7 @@
     * readonly - whether nothing can be run or changed
     * isapi - whether the exercise is about a web service: a form for trying requests is added
     * isweb - whether the exercise is about a web application: a panel for driving its page is added
+    * isload - whether the exercise is about the load of a server: a panel for running a load test is added
     * files - path, index, first, locked, fixed (not for the student to change), content
 
     Example context (json):
@@ -23,6 +24,7 @@
         "readonly": false,
         "isapi": false,
         "isweb": false,
+        "isload": false,
         "files": [
             {"path": "tests/cart.test.js", "index": 0, "first": true, "locked": false, "fixed": false, "content": ""},
             {"path": "src/cart.js", "index": 1, "first": false, "locked": true, "fixed": true, "content": "export const a = 1;"}
@@ -84,6 +86,30 @@
         <div data-region="transcript" aria-live="polite"></div>
     </details>
     {{/isapi}}
+    {{#isload}}
+    <details class="filter-testlab-try" data-region="loadtry">
+        <summary>{{#str}}load_title, filter_testlab{{/str}}</summary>
+        <p class="text-muted small">{{#str}}load_hint, filter_testlab{{/str}}</p>
+        <div class="filter-testlab-tryform">
+            <div class="filter-testlab-tryline">
+                <label class="filter-testlab-field">{{#str}}load_users, filter_testlab{{/str}}
+                    <input type="number" class="form-control" data-field="users" value="20" min="1" max="5000"></label>
+                <label class="filter-testlab-field">{{#str}}load_rampup, filter_testlab{{/str}}
+                    <input type="number" class="form-control" data-field="rampup" value="5" min="0" max="600"></label>
+                <label class="filter-testlab-field">{{#str}}load_duration, filter_testlab{{/str}}
+                    <input type="number" class="form-control" data-field="duration" value="30" min="1" max="600"></label>
+                <label class="filter-testlab-field">{{#str}}load_think, filter_testlab{{/str}}
+                    <input type="number" class="form-control" data-field="think" value="1000" min="0" max="3600000"></label>
+            </div>
+            <label class="small" for="{{id}}-steps">{{#str}}load_steps, filter_testlab{{/str}}</label>
+            <textarea id="{{id}}-steps" class="form-control" rows="3" spellcheck="false" data-field="steps"></textarea>
+            <div class="filter-testlab-tryline mt-2">
+                <button type="button" class="btn btn-primary btn-sm" data-action="loadrun">{{#str}}load_run, filter_testlab{{/str}}</button>
+            </div>
+        </div>
+        <div data-region="loadresult" aria-live="polite"></div>
+    </details>
+    {{/isload}}
     {{#isweb}}
     <details class="filter-testlab-try" data-region="webtry">
         <summary>{{#str}}web_title, filter_testlab{{/str}}</summary>

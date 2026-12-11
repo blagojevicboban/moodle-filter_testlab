@@ -66,5 +66,5 @@ test('the read-only view', () => {
     assert.deepEqual(task.rows.map((row) => row.text), ['6', '8', '5']);
     const files = {'tests/a.js': 'two', 'src/a.js': 'one'};
     assert.deepEqual(sections({module: 'jest', files}).map((s) => [s.title, s.code]), [['src/a.js', 'one'], ['tests/a.js', 'two']]);
-    assert.deepEqual(sections({module: 'load'}), []);
+    assert.deepEqual(sections({module: 'document'}), []);
 });
