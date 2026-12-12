@@ -8,7 +8,7 @@ technicians (Prosvetni glasnik 12/2024). Tools are simulated, with no vendor nam
 TestLab is a family of three plugins: `filter_testlab` (this one: the laboratory), `tiny_testlab` (a TinyMCE button
 that inserts exercises) and `qtype_testlab` (quiz questions graded on the server).
 
-**Status: 0.8.0 alpha.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
+**Status: 1.0.0 stable.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
 graphs, pairs of values and test cases that kill mutants of a program written in TL, a small language
 ([docs/SEMANTICS.md](docs/SEMANTICS.md), sections 6 to 8). White box testing works: statement, branch, condition and path
 coverage and definition-use pairs of a TL program, with its control flow graph (section 9). JavaScript unit testing works: a workspace with the files in tabs, a mini test framework in

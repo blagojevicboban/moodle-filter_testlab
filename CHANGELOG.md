@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0 (2026-12-12)
+
+First stable release.
+
+- The library has 28 exercises that cover every outcome of the Software testing subject that TestLab covers; the new one is
+  `jest-spy` (a spy on a logger, five mutants).
+- Teacher guide `docs/TEACHER-GUIDE.md`: topics of the curriculum, exercises and checks, real tool names to say next to the
+  simulator.
+- Demo courses in English and Serbian: one page per exercise and a quiz with nine questions graded on the server.
+- Marked `MATURITY_STABLE`.
+
 ## 0.8.0 (2026-12-12)
 
 Documents and pedagogy.
