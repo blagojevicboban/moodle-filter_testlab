@@ -180,6 +180,7 @@ $string['preset_jest_cart'] = 'Korpa za kupovinu';
 $string['preset_jest_flawed'] = 'Popravi manjkave testove skladišta';
 $string['preset_jest_goal'] = 'Dopuni testove do cilja';
 $string['preset_jest_mock'] = 'Podsetnik uz zamenjen server pošte';
+$string['preset_jest_spy'] = 'Prati dnevnik špijunom';
 $string['preset_load_db'] = 'Katalog: baza, indeks i konekcije';
 $string['preset_load_lock'] = 'Karte: keš i zaključavanje koje ograničava kupovinu';
 $string['preset_load_shop'] = 'Prodavnica: niti, red i granica gužve';

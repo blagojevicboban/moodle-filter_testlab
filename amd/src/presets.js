@@ -168,6 +168,53 @@ const NOTIFY_TEST = [
     '',
 ].join('\n');
 
+const ORDER = [
+    "import {logger} from './logger';",
+    '',
+    '// Places an order: a valid one is logged, an invalid one is warned about and refused.',
+    'export const place = (order) => {',
+    '    if (!order.items || order.items.length === 0) {',
+    "        logger.warn('Empty order for ' + order.user);",
+    '        return false;',
+    '    }',
+    '    if (order.items.length > 10) {',
+    "        logger.warn('Too many items for ' + order.user);",
+    '        return false;',
+    '    }',
+    "    logger.info('Order placed by ' + order.user);",
+    '    return true;',
+    '};',
+    '',
+].join('\n');
+
+const LOGGER = [
+    '// The real logger writes to a file, so a test watches it with a spy instead of reading the file.',
+    'export const logger = {',
+    '    info: (text) => text,',
+    '    warn: (text) => text,',
+    '};',
+    '',
+].join('\n');
+
+const ORDER_TEST = [
+    "import {place} from '../src/order';",
+    "import {logger} from '../src/logger';",
+    '',
+    '// A spy keeps its calls from one test to the next unless it is restored.',
+    'afterEach(() => {',
+    '    jest.restoreAllMocks();',
+    '});',
+    '',
+    "test('a valid order is logged', () => {",
+    "    const info = jest.spyOn(logger, 'info');",
+    "    expect(place({user: 'ana', items: ['pen']})).toBe(true);",
+    '    expect(info).toHaveBeenCalledTimes(1);',
+    '});',
+    '',
+    '// Write more tests with spies: what is logged for an empty order, for too many items, and what is not logged.',
+    '',
+].join('\n');
+
 const BOOKS_SERVICE = [
     '// The service under test: a small library API. The tests talk to it with the client of testlab/api.',
     '// GET /books (page, limit, sort, filters), GET /books/:id, POST, PUT, PATCH and DELETE. Errors are {error: {code, message}}.',
@@ -1055,6 +1102,24 @@ export const PRESETS = [
             minBranchCoverage: 100,
         },
         constraints: {editable: ['tests/score.test.js'], timeoutMs: 2000},
+    },
+    {
+        schema: 'testlab-v1',
+        module: 'jest',
+        preset: 'jest-spy',
+        meta: {seed: 22},
+        files: {'src/order.js': ORDER, 'src/logger.js': LOGGER, 'tests/order.test.js': ORDER_TEST},
+        task: {
+            mutants: [
+                {file: 'src/order.js', find: 'order.items.length === 0', replace: 'order.items.length === 1'},
+                {file: 'src/order.js', find: 'order.items.length > 10', replace: 'order.items.length >= 10'},
+                {file: 'src/order.js', find: "logger.warn('Empty order for '", replace: "logger.info('Empty order for '"},
+                {file: 'src/order.js', find: "'Too many items for ' + order.user", replace: "'Too many items'"},
+                {file: 'src/order.js', find: "logger.info('Order placed by ' + order.user);", replace: ''},
+            ],
+            killAtLeast: 5,
+        },
+        constraints: {editable: ['tests/order.test.js'], timeoutMs: 2000},
     },
     {
         schema: 'testlab-v1',

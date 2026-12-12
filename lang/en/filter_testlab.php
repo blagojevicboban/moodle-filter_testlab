@@ -180,6 +180,7 @@ $string['preset_jest_cart'] = 'Shopping cart';
 $string['preset_jest_flawed'] = 'Mend the flawed tests of a stock';
 $string['preset_jest_goal'] = 'Complete the tests to the goal';
 $string['preset_jest_mock'] = 'Reminder with a mocked mail server';
+$string['preset_jest_spy'] = 'Watch a logger with a spy';
 $string['preset_load_db'] = 'Catalogue: database, index and connections';
 $string['preset_load_lock'] = 'Tickets: cache and a lock that limits buying';
 $string['preset_load_shop'] = 'Shop: workers, queue and the limit of the crowd';

@@ -188,6 +188,33 @@ test('every unit testing exercise that comes with the plugin can be solved', () 
                 expect(passes(10, 0)).toBe(false);
                 expect(passes(50, 0)).toBe(true);
             });`},
+        'jest-spy': {'tests/order.test.js': `
+            import {place} from '../src/order';
+            import {logger} from '../src/logger';
+            afterEach(() => jest.restoreAllMocks());
+            test('a valid order is logged', () => {
+                const info = jest.spyOn(logger, 'info');
+                const warn = jest.spyOn(logger, 'warn');
+                expect(place({user: 'ana', items: ['pen']})).toBe(true);
+                expect(info).toHaveBeenCalledWith('Order placed by ana');
+                expect(warn).not.toHaveBeenCalled();
+            });
+            test('an empty order is refused and warned about', () => {
+                const warn = jest.spyOn(logger, 'warn');
+                const info = jest.spyOn(logger, 'info');
+                expect(place({user: 'bo', items: []})).toBe(false);
+                expect(place({user: 'bo'})).toBe(false);
+                expect(warn).toHaveBeenCalledWith('Empty order for bo');
+                expect(info).not.toHaveBeenCalled();
+            });
+            test('the limit is ten items', () => {
+                const warn = jest.spyOn(logger, 'warn');
+                const ten = new Array(10).fill('pen');
+                expect(place({user: 'cy', items: ten})).toBe(true);
+                expect(warn).not.toHaveBeenCalled();
+                expect(place({user: 'cy', items: ten.concat('ink')})).toBe(false);
+                expect(warn).toHaveBeenCalledWith('Too many items for cy');
+            });`},
     };
     const jest = PRESETS.filter((preset) => preset.module === 'jest');
     assert.deepEqual(jest.map((preset) => preset.preset), Object.keys(solutions));
