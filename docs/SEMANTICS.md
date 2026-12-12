@@ -526,3 +526,55 @@ as code. Coverage is not shown (the model is data).
 Listeners and exports of a real load tool, timers other than the fixed think time, correlation of answers, steps that depend on
 earlier answers, several server machines, a network between the user and the server, memory, CPU cores, a database with its own
 tables and locks (a lock is a name of a resource), a real tool for the load of a database.
+
+## 13. Documents
+
+The module `document` is a form that the student fills in: a test case, a test plan, a bug report, a calculation on the testing
+pyramid, cards that match terms with their meaning. Nothing is run; the answer is graded by `engine/docs` (the PHP twin is
+`qtype_testlab\local\engine\docs`, tested with `tests/fixtures/docs-vectors.json`).
+
+### 13.1 The task
+
+`task = {kind, spec, fields}`. `kind` is `test_plan` (needs a field of type `steps`), `bug_report` (a `text`), `pyramid` (a
+`number`) or `cards` (two or more fields, all `select`). `spec` is the text above the form. There are 1 to 16 fields with
+different `id`s (like TL names: a lower case letter, then letters, digits and `_`, at most 32 characters), a `label` (1 to 200
+characters), an optional `hint` and a `type`:
+
+| Type | Keys | A response is right when |
+|---|---|---|
+| `text` | `min`, `any`, `forbid` | it is at least `min` characters (code points) and passes `any` and `forbid` |
+| `steps` | `min` (default 2, at most 20), `max` (default 20, at most 30), `any`, `forbid`, `vague` | the lines are well formed (13.2) and pass `any` and `forbid` |
+| `number` | `answer`, `tolerance` (default 0) | it is a whole number (up to 10 digits) within `tolerance` of `answer` |
+| `select` | `options` (2 to 8), `answer` | it is the number of the option `answer`, counted from 0 |
+
+`any` is a list of groups of words (at most 6 groups of 8 words): from every group at least one word must appear in the text.
+`forbid` is a list of words that must not appear. Both are compared as lower case text and found anywhere in the response, so
+`pass` is found in `password`; write the stem of a word on purpose. The response is a text for every field (the number of an
+option as text for a `select`).
+
+### 13.2 Steps
+
+A step is a line `action | expected result`, split at the first `|`. Blank lines are skipped, the lines are counted after that.
+A line is not well formed when the action or the result has fewer than 3 characters or there is no bar (`format`). A result
+that is only one of the words of `vague` (default: etc, something, somehow, works, ok, fine, good, correct, correctly, as
+expected, it works; compared as lower case, without final dots, exclamation marks and spaces) says nothing that can be checked
+(`vague`). An action that equals an earlier one, in lower case with the spaces collapsed, is a `duplicate`. The number of steps
+outside `min` to `max` is `count`.
+
+### 13.3 The mark and the reasons
+
+Every field is right or not; the mark is the share of the right fields (`passed / total`). A field that is not right gives its
+reasons, in this order: `empty` (nothing is written, the only reason), `short` (`min`), `count`, `format`, `vague`,
+`duplicate` (with `line`), `missing` (with the number of the `group`), `forbidden` (with the `word`), `wrong`, `notnumber`.
+The report names every reason with the label of the field.
+
+### 13.4 In a quiz
+
+`qtype_testlab` has the checks `bug_report`, `test_plan`, `pyramid` and `cards`; each needs the `kind` of the same name. They
+are graded on the server without a runner. The browser gets the form without `answer`, `tolerance`, `any`, `forbid` and
+`vague`. A model solution is a JSON object with a text for each field and must get the full mark.
+
+### 13.5 Not done
+
+Fields that are lists of rows, a cause-effect check between fields (the severity that follows from the text), spelling, the
+translation of labels and options of the ready exercises (they are in English in the scenario), saving a document as a file.

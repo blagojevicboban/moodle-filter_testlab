@@ -32,6 +32,7 @@ import {presetById, presetStringKey} from './presets';
 import {sections, MODULE_RELEASE} from './describe';
 import {mount} from './jest/widget';
 import {mount as mountDesign} from './design/widget';
+import {mount as mountDocument} from './doc/widget';
 
 const component = 'filter_testlab';
 
@@ -107,6 +108,16 @@ const show = async(element) => {
         const own = (config.task || {}).spec;
         await mountDesign(element, config, {
             title: (config.meta && config.meta.title) || await getString(presetKey || `module_${config.module}`, component),
+            spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
+            canCheck: true,
+        });
+        return;
+    }
+    if (config && config.module === 'document') {
+        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
+        const own = (config.task || {}).spec;
+        await mountDocument(element, config, {
+            title: (config.meta && config.meta.title) || await getString(presetKey || 'module_document', component),
             spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
             canCheck: true,
         });

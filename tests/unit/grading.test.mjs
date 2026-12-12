@@ -157,6 +157,37 @@ test('every unit testing exercise that comes with the plugin can be solved', () 
                 await expect(sent).resolves.toBe(answer === 'ok');
                 expect(send).toHaveBeenCalledWith('ana@example.com', 'Reminder');
             });`},
+        'jest-flawed': {'tests/stock.test.js': `
+            import {add, remove, count, reset} from '../src/stock';
+            beforeEach(() => reset());
+            test('adds pieces', () => {
+                expect(add('pen', 2)).toBe(2);
+                expect(add('pen', 3)).toBe(5);
+                expect(count('pen')).toBe(5);
+            });
+            test('removes a piece', () => {
+                add('pen', 2);
+                expect(remove('pen', 1)).toBe(1);
+                expect(remove('pen', 1)).toBe(0);
+            });
+            test('does not remove more than there is', () => {
+                add('pen', 2);
+                expect(() => remove('pen', 3)).toThrow('Not enough pen');
+                expect(() => remove('ink', 1)).toThrow();
+                expect(count('pen')).toBe(2);
+            });
+            test('an unknown article is zero', () => expect(count('ink')).toBe(0));`},
+        'jest-goal': {'tests/score.test.js': `
+            import {letter, passes} from '../src/score';
+            test.each([[95, 'A'], [90, 'A'], [89, 'B'], [75, 'B'], [74, 'C'], [50, 'C'], [49, 'F']])('letter %i', (p, l) => {
+                expect(letter(p)).toBe(l);
+            });
+            test('passes', () => {
+                expect(passes(80, 20)).toBe(true);
+                expect(passes(80, 21)).toBe(false);
+                expect(passes(10, 0)).toBe(false);
+                expect(passes(50, 0)).toBe(true);
+            });`},
     };
     const jest = PRESETS.filter((preset) => preset.module === 'jest');
     assert.deepEqual(jest.map((preset) => preset.preset), Object.keys(solutions));

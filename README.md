@@ -8,7 +8,7 @@ technicians (Prosvetni glasnik 12/2024). Tools are simulated, with no vendor nam
 TestLab is a family of three plugins: `filter_testlab` (this one: the laboratory), `tiny_testlab` (a TinyMCE button
 that inserts exercises) and `qtype_testlab` (quiz questions graded on the server).
 
-**Status: 0.7.0 alpha.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
+**Status: 0.8.0 alpha.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
 graphs, pairs of values and test cases that kill mutants of a program written in TL, a small language
 ([docs/SEMANTICS.md](docs/SEMANTICS.md), sections 6 to 8). White box testing works: statement, branch, condition and path
 coverage and definition-use pairs of a TL program, with its control flow graph (section 9). JavaScript unit testing works: a workspace with the files in tabs, a mini test framework in
@@ -17,7 +17,7 @@ a check of the tests against mutants, with the coverage of the code. Web service
 authentication, rate limit) with an HTTP-like client and check the answers and JSON schemas; a form tries requests by hand
 ([docs/SEMANTICS.md](docs/SEMANTICS.md), section 10). Web application testing works: the tests drive a simulated application with
 the page object of a web driver (locators, actions, assertions that wait in virtual time), and a panel runs the steps by hand and
-writes them as a test (section 11). Load testing works: the tests run a plan of virtual users on a simulated server (workers, queue, cache, database, locks) in virtual time and state limits on the response times, errors and throughput; a panel runs a plan and draws the result (section 12). The other module is shown read only. What the framework supports and how it
+writes them as a test (section 11). Load testing works: the tests run a plan of virtual users on a simulated server (workers, queue, cache, database, locks) in virtual time and state limits on the response times, errors and throughput; a panel runs a plan and draws the result (section 12). Documents work: a form for a test case, a test plan, a bug report, the numbers of the testing pyramid or cards of terms, graded by rules without running anything (section 13). What the framework supports and how it
 differs from the real tools: [docs/SEMANTICS.md](docs/SEMANTICS.md), section 5.
 
 ## Use
@@ -28,7 +28,7 @@ differs from the real tools: [docs/SEMANTICS.md](docs/SEMANTICS.md), section 5.
 
 Ready exercises: `design-discount`, `design-bva`, `design-find`, `design-table`, `design-graph`, `design-pairwise`,
 `coverage-branches`, `coverage-conditions`, `coverage-paths`, `coverage-defuse`, `jest-cart`, `jest-mock`, `api-books`,
-`api-auth`, `api-contract`, `web-login`, `web-todo`, `web-wait`, `load-shop`, `load-db`, `load-lock`.
+`api-auth`, `api-contract`, `web-login`, `web-todo`, `web-wait`, `load-shop`, `load-db`, `load-lock`, `jest-flawed`, `jest-goal`, `doc-testcase`, `doc-bugreport`, `doc-pyramid`, `doc-terms`.
 
 or with a scenario of your own in `data-config` (JSON, format in [docs/SEMANTICS.md](docs/SEMANTICS.md)).
 

@@ -1,0 +1,85 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_testlab/document
+
+    A document exercise: a form with a field for every part of the document.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * id - unique prefix of the element ids
+    * title, spec - optional, title and specification
+    * choose - the text of the empty choice of a list
+    * cancheck - whether there is a button that checks the answer
+    * fields - key, id, label, hint, istext, issteps, isnumber, isselect, options (value, label)
+
+    Example context (json):
+    {
+        "id": "testlab-document-1",
+        "title": "Bug report",
+        "spec": "Orders of exactly 5000 are charged for shipping.",
+        "choose": "Choose",
+        "cancheck": true,
+        "fields": [
+            {"key": "title", "id": "testlab-document-1-title", "label": "Title", "istext": true},
+            {"key": "steps", "id": "testlab-document-1-steps", "label": "Steps", "hint": "action | result", "issteps": true},
+            {"key": "kind", "id": "testlab-document-1-kind", "label": "Kind", "isselect": true,
+                "options": [{"value": 0, "label": "Boundary value"}]}
+        ]
+    }
+}}
+<div class="filter-testlab-card filter-testlab-document">
+    {{#title}}
+    <div class="filter-testlab-title">{{.}}</div>
+    {{/title}}
+    {{#spec}}
+    <p class="filter-testlab-spec">{{.}}</p>
+    {{/spec}}
+    {{#fields}}
+    <div class="form-group filter-testlab-docfield">
+        <label for="{{id}}">{{label}}</label>
+        {{#hint}}
+        <div class="form-text text-muted small" id="{{id}}-hint">{{.}}</div>
+        {{/hint}}
+        {{#istext}}
+        <textarea class="form-control" rows="3" id="{{id}}" data-field="{{key}}"{{#hint}} aria-describedby="{{id}}-hint"{{/hint}}></textarea>
+        {{/istext}}
+        {{#issteps}}
+        <textarea class="form-control filter-testlab-steps" rows="6" id="{{id}}" data-field="{{key}}"{{#hint}} aria-describedby="{{id}}-hint"{{/hint}}></textarea>
+        {{/issteps}}
+        {{#isnumber}}
+        <input type="text" inputmode="numeric" class="form-control" id="{{id}}" data-field="{{key}}"{{#hint}} aria-describedby="{{id}}-hint"{{/hint}}>
+        {{/isnumber}}
+        {{#isselect}}
+        <select class="custom-select form-select" id="{{id}}" data-field="{{key}}"{{#hint}} aria-describedby="{{id}}-hint"{{/hint}}>
+            <option value="">{{choose}}</option>
+            {{#options}}
+            <option value="{{value}}">{{label}}</option>
+            {{/options}}
+        </select>
+        {{/isselect}}
+    </div>
+    {{/fields}}
+    {{#cancheck}}
+    <div class="filter-testlab-toolbar">
+        <button type="button" class="btn btn-primary btn-sm" data-action="check">{{#str}}design_check, filter_testlab{{/str}}</button>
+    </div>
+    {{/cancheck}}
+    <div data-region="results" aria-live="polite"></div>
+</div>

@@ -27,6 +27,7 @@
 import {parse} from './engine/tl';
 import {parseBool} from './engine/bool';
 import {analyse, CRITERIA} from './engine/coverage';
+import {KINDS as DOC_KINDS, FIELD_TYPES} from './engine/docs';
 
 export const SCHEMA = 'testlab-v1';
 
@@ -236,6 +237,78 @@ const isDesignTask = (task, inputs) => {
 };
 
 /**
+ * A list of 1 to max words.
+ *
+ * @param {*} list
+ * @param {number} max
+ * @returns {boolean}
+ */
+const isWords = (list, max) => isListOf(list, 1, max, (word) => isText(word, 1, 50));
+
+/** The keys each type of field of a document may have, besides id, label, type and hint. */
+const FIELD_KEYS = {
+    text: ['min', 'any', 'forbid'],
+    select: ['options', 'answer'],
+    number: ['answer', 'tolerance'],
+    steps: ['min', 'max', 'any', 'forbid', 'vague'],
+};
+
+/**
+ * The parts of a field of a document that depend on its type.
+ *
+ * @param {Object} field
+ * @returns {boolean}
+ */
+const isFieldContent = (field) => {
+    const common = (!has(field, 'any') || isListOf(field.any, 1, 6, (group) => isWords(group, 8)))
+        && (!has(field, 'forbid') || isWords(field.forbid, 8));
+    if (field.type === 'text') {
+        return common && (!has(field, 'min') || isInRange(field.min, 1, 2000));
+    }
+    if (field.type === 'select') {
+        return isListOf(field.options, 2, 8, (option) => isText(option, 1, 200))
+            && isInRange(field.answer, 0, field.options.length - 1);
+    }
+    if (field.type === 'number') {
+        return isInRange(field.answer, -1000000000, 1000000000)
+            && (!has(field, 'tolerance') || isInRange(field.tolerance, 0, 1000000));
+    }
+    const min = has(field, 'min') ? field.min : 2;
+    return common && isInRange(min, 1, 20) && (!has(field, 'max') || isInRange(field.max, min, 30))
+        && (!has(field, 'vague') || isWords(field.vague, 20));
+};
+
+/**
+ * One field of a document task.
+ *
+ * @param {*} field
+ * @returns {boolean}
+ */
+const isDocField = (field) => isObject(field) && typeof field.type === 'string' && FIELD_TYPES.includes(field.type)
+    && onlyKeys(field, ['id', 'label', 'type', 'hint', ...FIELD_KEYS[field.type]])
+    && typeof field.id === 'string' && NAME.test(field.id) && isText(field.label, 1, 200)
+    && (!has(field, 'hint') || isText(field.hint, 0, 300)) && isFieldContent(field);
+
+/** What each kind of document task needs of its fields. */
+const DOC_NEEDS = {
+    test_plan: (fields) => fields.some((field) => field.type === 'steps'),
+    bug_report: (fields) => fields.some((field) => field.type === 'text'),
+    pyramid: (fields) => fields.some((field) => field.type === 'number'),
+    cards: (fields) => fields.length >= 2 && fields.every((field) => field.type === 'select'),
+};
+
+/**
+ * The task of the document module: a kind and fields with different ids.
+ *
+ * @param {*} task
+ * @returns {boolean}
+ */
+const isDocumentTask = (task) => isObject(task) && onlyKeys(task, ['kind', 'spec', 'fields'])
+    && DOC_KINDS.includes(task.kind) && (!has(task, 'spec') || isText(task.spec, 0, 2000))
+    && isListOf(task.fields, 1, 16, isDocField)
+    && new Set(task.fields.map((field) => field.id)).size === task.fields.length && DOC_NEEDS[task.kind](task.fields);
+
+/**
  * A program under test: TL whose first function takes the inputs in their order.
  *
  * @param {*} program
@@ -322,8 +395,9 @@ const validateContent = (config, errors) => {
         api: jestTask,
         web: jestTask,
         load: jestTask,
+        document: isDocumentTask,
     };
-    field('task', coverage, has(taskTests, config.module) ? taskTests[config.module] : isObject);
+    field('task', coverage || config.module === 'document', has(taskTests, config.module) ? taskTests[config.module] : isObject);
     field('constraints', false, jest ? (v) => isJestConstraints(v, config.files) : isObject);
 };
 

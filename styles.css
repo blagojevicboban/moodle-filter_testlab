@@ -404,3 +404,18 @@
     border-bottom: 1px solid currentColor;
     overflow: visible;
 }
+
+.filter-testlab-docfield {
+    margin-bottom: 0.75rem;
+}
+
+.filter-testlab-docfield textarea,
+.filter-testlab-docfield input,
+.filter-testlab-docfield select {
+    max-width: 100%;
+}
+
+.filter-testlab-docfield .filter-testlab-steps {
+    font-family: monospace;
+    font-size: 0.9rem;
+}

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0 (2026-12-12)
+
+Documents and pedagogy.
+
+- New module `document`: a form that the student fills in, graded without a runner. Four kinds: `test_plan` (a test case or
+  plan: steps written as action | expected result, checked for format, vague results and repeated steps), `bug_report`
+  (required parts, words that must or must not appear, the kind and severity of the defect), `pyramid` (numbers within a
+  tolerance) and `cards` (terms matched with their meaning). The mark is the share of the right fields, and the report says why
+  a field is not right.
+- Four ready exercises: `doc-testcase`, `doc-bugreport`, `doc-pyramid`, `doc-terms`.
+- Two ready unit testing exercises: `jest-flawed` (find the flaws of the tests of a stock: a test without a check, a test that
+  needs the one before, a check that cannot fail) and `jest-goal` (complete the tests to a goal of coverage and mutants).
+- `engine/docs` has a PHP twin; both are tested with the same vectors. The format has 31 more vectors.
+- Documented in `docs/SEMANTICS.md`, section 13.
+
 ## 0.7.0 (2026-12-12)
 
 Load and performance testing.

@@ -28,12 +28,17 @@ const design = {schema: 'testlab-v1', module: 'design', program: 'fn f(x) { retu
 const task = {kind: 'mutation_kill', mutants: 6, maxTests: 8, killAtLeast: 5};
 const files = {'src/cart.js': 'x', 'tests/cart.test.js': ''};
 const jest = {schema: 'testlab-v1', module: 'jest', files};
-const load = {schema: 'testlab-v1', module: 'document'};
+const doc = {schema: 'testlab-v1', module: 'document'};
 const cases = [];
 const raw = (name, text, errors) => cases.push({name, raw: text, errors});
 const add = (name, config, errors) => raw(name, JSON.stringify(config), errors);
 const nest = (levels) => '['.repeat(levels) + ']'.repeat(levels);
-const head = '{"schema":"testlab-v1","module":"document"';
+const head = '{"schema":"testlab-v1","module":"document","task":{"kind":"pyramid","fields":[{"id":"n","label":"N","type":"number","answer":3}]}';
+const num = {id: 'n', label: 'N', type: 'number', answer: 3};
+const pick = {id: 'p', label: 'P', type: 'select', options: ['a', 'b'], answer: 1};
+// The plain scenario the cases about the whole format start from: a document with a task that is right.
+const load = {...doc, task: {kind: 'pyramid', fields: [num]}};
+const plan = (fields, extra = {}) => ({...doc, task: {kind: 'test_plan', fields, ...extra}});
 
 add('minimal design', design, []);
 add('every field of design', {...design, preset: 'design-discount', meta: {title: 'Popust na račun', seed: 11}, task}, []);
@@ -60,7 +65,41 @@ badTask('more kills than jest mutants', {mutants: [mutant], killAtLeast: 2});
 badTask('unknown forbidden word', {forbid: ['todo']});
 badTask('hidden source file', {hidden: ['src/cart.js']});
 badTask('hidden missing file', {hidden: ['tests/none.test.js']});
-add('a module without its own checks yet', {...load, task: {anything: 1}, constraints: {}}, []);
+// The module document: a task with fields.
+add('minimal document', {...doc, task: {kind: 'pyramid', fields: [num]}}, []);
+add('every field of document', {...doc, preset: 'doc-testcase', meta: {title: 'x'}, task: {kind: 'test_plan', spec: 'Write it.', fields: [
+    {id: 't', label: 'T', type: 'text', hint: 'h', min: 5, any: [['a', 'b'], ['c']], forbid: ['x']},
+    {id: 's', label: 'S', type: 'steps', min: 3, max: 5, any: [['a']], forbid: ['x'], vague: ['ok']}, num, pick]}}, []);
+add('document without a task', doc, ['task']);
+add('document with a task that is a list', {...doc, task: []}, ['task']);
+add('document with a free key', {...doc, task: {kind: 'pyramid', fields: [num], grade: 1}}, ['task']);
+add('document of an unknown kind', {...doc, task: {kind: 'poster', fields: [num]}}, ['task']);
+add('document without fields', {...doc, task: {kind: 'pyramid', fields: []}}, ['task']);
+add('document with 17 fields', {...doc, task: {kind: 'pyramid', fields: Array.from({length: 17}, (v, i) => ({...num, id: `n${i}`}))}}, ['task']);
+add('document with 16 fields', {...doc, task: {kind: 'pyramid', fields: Array.from({length: 16}, (v, i) => ({...num, id: `n${i}`}))}}, []);
+add('document with the same id twice', {...doc, task: {kind: 'pyramid', fields: [num, num]}}, ['task']);
+add('document with a bad id', {...doc, task: {kind: 'pyramid', fields: [{...num, id: 'N'}]}}, ['task']);
+add('document with an unknown type', {...doc, task: {kind: 'pyramid', fields: [{...num, type: 'date'}]}}, ['task']);
+add('number without an answer', {...doc, task: {kind: 'pyramid', fields: [{id: 'n', label: 'N', type: 'number'}]}}, ['task']);
+add('number with the options of a choice', {...doc, task: {kind: 'pyramid', fields: [{...num, options: ['a', 'b']}]}}, ['task']);
+add('number with a negative tolerance', {...doc, task: {kind: 'pyramid', fields: [{...num, tolerance: -1}]}}, ['task']);
+add('select with one option', {...doc, task: {kind: 'cards', fields: [pick, {...pick, id: 'q', options: ['a']}]}}, ['task']);
+add('select with an answer outside', {...doc, task: {kind: 'cards', fields: [pick, {...pick, id: 'q', answer: 2}]}}, ['task']);
+add('cards of one choice', {...doc, task: {kind: 'cards', fields: [pick]}}, ['task']);
+add('cards with a number', {...doc, task: {kind: 'cards', fields: [pick, num]}}, ['task']);
+add('two cards', {...doc, task: {kind: 'cards', fields: [pick, {...pick, id: 'q'}]}}, []);
+add('a plan without steps', plan([num]), ['task']);
+add('steps with the maximum below the minimum', plan([{id: 's', label: 'S', type: 'steps', min: 5, max: 4}]), ['task']);
+add('steps with a default minimum above the maximum', plan([{id: 's', label: 'S', type: 'steps', max: 1}]), ['task']);
+add('steps with more than 30 as a maximum', plan([{id: 's', label: 'S', type: 'steps', max: 31}]), ['task']);
+add('steps with an empty group of keywords', plan([{id: 's', label: 'S', type: 'steps', any: [[]]}]), ['task']);
+add('text with an empty word', {...doc, task: {kind: 'bug_report', fields: [{id: 't', label: 'T', type: 'text', forbid: ['']}]}}, ['task']);
+add('text with a minimum of zero', {...doc, task: {kind: 'bug_report', fields: [{id: 't', label: 'T', type: 'text', min: 0}]}}, ['task']);
+add('a bug report without a text', {...doc, task: {kind: 'bug_report', fields: [num]}}, ['task']);
+add('a document with a label that is too long', plan([{id: 's', label: 'S'.repeat(201), type: 'steps'}]), ['task']);
+add('a document with a spec that is too long', plan([{id: 's', label: 'S', type: 'steps'}], {spec: 'x'.repeat(2001)}), ['task']);
+add('a document with a program', {...doc, program: 'x', task: {kind: 'pyramid', fields: [num]}}, []);
+add('a document with a bad constraint', {...doc, task: {kind: 'pyramid', fields: [num]}, constraints: 5}, ['constraints']);
 raw('not JSON', '{', ['json']);
 raw('empty text', '', ['json']);
 raw('a list', '[]', ['not_object']);
@@ -114,9 +153,9 @@ add('time limit too long', {...jest, constraints: {timeoutMs: 10001}}, ['constra
 add('unknown constraint', {...jest, constraints: {network: true}}, ['constraints']);
 add('wrong types of fields of other modules', {...load, program: 1, inputs: 'x', files: 1, task: [], constraints: 'x'},
     ['program', 'inputs', 'files', 'task', 'constraints']);
-raw('nesting at the limit', `${head},"task":{"a":${nest(30)}}}`, []);
-raw('nesting over the limit', `${head},"task":{"a":${nest(31)}}}`, ['too_deep']);
-raw('nesting far over the limit', `${head},"task":{"a":${nest(600)}}}`, ['too_deep']);
+raw('nesting at the limit', `${head},"constraints":{"a":${nest(30)}}}`, []);
+raw('nesting over the limit', `${head},"constraints":{"a":${nest(31)}}}`, ['too_deep']);
+raw('nesting far over the limit', `${head},"constraints":{"a":${nest(600)}}}`, ['too_deep']);
 raw('too large', `${head}}${' '.repeat(256 * 1024)}`, ['too_large']);
 
 // Design: the kinds of task.

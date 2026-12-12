@@ -22,4 +22,8 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
       plana, tri vežbe (`load-shop`, `load-db`, `load-lock`).
       Posle faze F, po potrebi: slušaoci i izvoz izveštaja, korelacija odgovora, više mašina, mreža između korisnika i
       servera, baza sa sopstvenim tabelama i zaključavanjem, generator mutanata za model servera.
-- [ ] Faza G-H: dokumenta, 1.0.0.
+- [x] Faza G (0.8.0): modul `document` (test slučaj i plan, izveštaj o grešci, piramida testiranja, kartice pojmova),
+      `doc-*` vežbe, `jest-flawed` i `jest-goal`, `bug_report`, `test_plan`, `pyramid` i `cards` u qtype-u.
+      Posle faze G, po potrebi: izvoz izveštaja o izvršenim testovima, polja sa listom redova, prevod naslova i opcija u
+      presetima, emitovanje nastavnika i prikaz rezultata razreda (`classlive.js`), tema i paleta.
+- [ ] Faza H: biblioteka preseta, demo kursevi, vodič, 1.0.0.
