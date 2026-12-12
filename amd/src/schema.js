@@ -291,8 +291,8 @@ const isDocField = (field) => isObject(field) && typeof field.type === 'string' 
 
 /** What each kind of document task needs of its fields. */
 const DOC_NEEDS = {
-    test_plan: (fields) => fields.some((field) => field.type === 'steps'),
-    bug_report: (fields) => fields.some((field) => field.type === 'text'),
+    'test_plan': (fields) => fields.some((field) => field.type === 'steps'),
+    'bug_report': (fields) => fields.some((field) => field.type === 'text'),
     pyramid: (fields) => fields.some((field) => field.type === 'number'),
     cards: (fields) => fields.length >= 2 && fields.every((field) => field.type === 'select'),
 };

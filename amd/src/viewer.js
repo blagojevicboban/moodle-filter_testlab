@@ -96,6 +96,53 @@ const context = async(config) => {
 };
 
 /**
+ * The title and the specification text of a design, coverage or document exercise.
+ *
+ * @param {Object} config
+ * @param {String} fallback Name of the module string used when there is no title.
+ * @returns {Promise<{title: String, spec: String, canCheck: Boolean}>}
+ */
+const taskTexts = async(config, fallback) => {
+    const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
+    const own = (config.task || {}).spec;
+    const title = (config.meta && config.meta.title) || await getString(presetKey || fallback, component);
+    return {
+        title,
+        spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
+        canCheck: true,
+    };
+};
+
+/**
+ * Mount a module that has its own screen, when the exercise belongs to one.
+ *
+ * @param {HTMLElement} element
+ * @param {Object|null} config
+ * @returns {Promise<boolean>} True when the exercise was mounted.
+ */
+const mountModule = async(element, config) => {
+    if (!config) {
+        return false;
+    }
+    if (config.module === 'design' || config.module === 'coverage') {
+        await mountDesign(element, config, await taskTexts(config, `module_${config.module}`));
+        return true;
+    }
+    if (config.module === 'document') {
+        await mountDocument(element, config, await taskTexts(config, 'module_document'));
+        return true;
+    }
+    if (['jest', 'api', 'web', 'load'].includes(config.module)) {
+        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
+        const title = (config.meta && config.meta.title)
+            || await getString(presetKey || `module_${config.module}`, component);
+        await mount(element, config, {title});
+        return true;
+    }
+    return false;
+};
+
+/**
  * Show one embedded exercise.
  *
  * @param {HTMLElement} element
@@ -103,31 +150,7 @@ const context = async(config) => {
 const show = async(element) => {
     element.setAttribute('data-testlab-ready', '1');
     const {config, errors} = readEmbed(element);
-    if (config && (config.module === 'design' || config.module === 'coverage')) {
-        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
-        const own = (config.task || {}).spec;
-        await mountDesign(element, config, {
-            title: (config.meta && config.meta.title) || await getString(presetKey || `module_${config.module}`, component),
-            spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
-            canCheck: true,
-        });
-        return;
-    }
-    if (config && config.module === 'document') {
-        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
-        const own = (config.task || {}).spec;
-        await mountDocument(element, config, {
-            title: (config.meta && config.meta.title) || await getString(presetKey || 'module_document', component),
-            spec: own || (presetKey ? await getString(`${presetKey}_spec`, component) : ''),
-            canCheck: true,
-        });
-        return;
-    }
-    if (config && ['jest', 'api', 'web', 'load'].includes(config.module)) {
-        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
-        const title = (config.meta && config.meta.title)
-            || await getString(presetKey || `module_${config.module}`, component);
-        await mount(element, config, {title});
+    if (await mountModule(element, config)) {
         return;
     }
     const data = config ? await context(config) : {
