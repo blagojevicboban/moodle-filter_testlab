@@ -1,5 +1,7 @@
 # TestLab filter for Moodle (filter_testlab)
 
+**Website:** [TestLab on CodeLab Edu](https://codelabedu.com/software-testing-lab-moodle) · [playground](https://codelabedu.com/play-testlab) · [free question packs](https://codelabedu.com/packs)
+
 TestLab turns an exercise embedded in any Moodle text into a software testing laboratory in the browser: designing test
 cases, code coverage and mutation testing, JavaScript unit testing, testing web applications and web services, load
 testing and test documents. It follows the Software testing subject of the Serbian secondary school curriculum for IT
