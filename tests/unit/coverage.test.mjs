@@ -124,3 +124,14 @@ test('the mark is the share of what is needed', () => {
     // Test cases over the limit and invalid ones cover nothing.
     assert.deepEqual(result.tests.map((one) => one.status), ['ok', 'extra']);
 });
+
+test('repeated evaluations of a decision are kept once, so a long loop is graded quickly', () => {
+    const config = {module: 'coverage', inputs: [{name: 'n', type: 'int', min: 0, max: 5000}],
+        program: 'fn f(n) {\n    let i = 0;\n    while (i < n) {\n        i = i + 1;\n        if (i < 0) {\n'
+            + '            return 1;\n        }\n    }\n    return i;\n}', task: {criterion: 'mcdc'}};
+    const evals = new Map();
+    run(analyse(parse(config.program).program).program, [1000], new Set(), evals);
+    assert.equal(evals.size, 3);
+    const result = grade(config, {tests: Array.from({length: 50}, (unused, i) => ({'in': [900 + i]}))});
+    assert.equal(result.covered, 1);
+});

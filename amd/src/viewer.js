@@ -187,7 +187,8 @@ const mountModule = async(element, config, work) => {
         const adapter = {
             root: workspace,
             editable: !readOnly,
-            original: JSON.stringify(config),
+            key: JSON.stringify(config),
+            original: '{}',
             getState: () => JSON.stringify(currentState),
             setState: (json) => {
                 currentState = parseState(json);

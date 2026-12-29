@@ -120,11 +120,11 @@ const gradeCoverage = (config, response) => {
     const {program, items} = cover(parse(config.program).program);
     const tests = checkTests(config, null, response.tests, maxTests || MAX_ROWS);
     const hits = new Set();
-    const evals = [];
+    const evals = new Map();
     tests.filter((test) => test.status === 'ok').forEach((test) => {
         test.actual = run(program, test.args, hits, evals);
     });
-    mcdcHits(items.mcdc, evals).forEach((key) => hits.add(key));
+    mcdcHits(items.mcdc, [...evals.values()]).forEach((key) => hits.add(key));
     const count = (name) => items[name].filter((item) => hits.has(item.key)).length;
     const total = items[criterion].length;
     const covered = count(criterion);

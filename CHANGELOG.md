@@ -12,6 +12,9 @@
   plus Serbian Latin and Cyrillic keyword stems for `doc-testcase` and `doc-bugreport`.
 - Read-only embed mode (`data-readonly="1"`).
 - Student work persistence on the server, Class view and live teacher broadcast (`classlive`), scheduled cleanup task and Privacy API.
+  Class view also lists the students who have not started and respects separate groups.
+- The viewer is called once for a page, in the context of the page, however many texts have an exercise.
+- The unit testing workspace takes `canCheck: false`, which hides the check against the mutants.
 
 ## 1.0.0 (2026-12-12)
 

@@ -347,7 +347,7 @@ const COMPARE = {
  * @param {Array<Object>} program from parse()
  * @param {number[]} args one signed 32-bit integer for every parameter
  * @param {Set<string>} [hits] receives the keys of what the run covers; the program must come from coverage.instrument()
- * @param {Array<Object>} [evals] receives per-decision condition evaluations for MC/DC
+ * @param {Map<string, Object>} [evals] receives the different evaluations of each decision for MC/DC, each one once
  * @returns {string} the outcome: the value in JSON, or error:code
  */
 export const run = (program, args, hits, evals) => {
@@ -400,7 +400,10 @@ export const run = (program, args, hits, evals) => {
         condStack.push(conds);
         try {
             const yes = int(evaluate(node.cond, scope));
-            evals.push({s: node.s, out: Boolean(yes), conds});
+            const key = `${node.s}:${Number(Boolean(yes))}:${JSON.stringify(conds)}`;
+            if (!evals.has(key)) {
+                evals.set(key, {s: node.s, out: Boolean(yes), conds});
+            }
             return yes;
         } finally {
             condStack.pop();

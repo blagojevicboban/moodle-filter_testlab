@@ -114,8 +114,16 @@ export const testCode = (steps) => [
     '',
 ].join('\n');
 
+/** Characters of one line of the log (longer lines are cut) and lines the panel may write (the log keeps 100). */
+const PIECE = 800;
+const MAX_PIECES = 90;
+
+/** What the lines of the panel start with. */
+const MARK = '#page:';
+
 /**
- * The test file that does the steps one by one and writes the state of the page after each one as a line of JSON to the log.
+ * The test file that does the steps one by one and writes the states of the page after each one as one JSON text, in lines
+ * that join. When the text is too long for the log, the oldest pages are left without the preview.
  *
  * @param {Object[]} steps
  * @returns {string}
@@ -126,8 +134,8 @@ export const tryScript = (steps) => [
     "test('try', async() => {",
     '    const page = launch(app);',
     '    page.setDefaultTimeout(1000);',
-    '    const log = (error) => console.log(JSON.stringify(',
-    '        {error, url: page.url(), snapshot: page.snapshot(), html: page.html()}));',
+    '    const states = [];',
+    '    const log = (error) => states.push({error, url: page.url(), snapshot: page.snapshot(), html: page.html()});',
     "    log('');",
     ...steps.map((step) => [
         '    try {',
@@ -137,9 +145,31 @@ export const tryScript = (steps) => [
         "        log(String(e.message).split('\\n')[0]);",
         '    }',
     ].join('\n')),
+    '    let text = JSON.stringify(states);',
+    `    for (let i = 0; i < states.length && text.length > ${PIECE * MAX_PIECES}; i++) {`,
+    "        states[i].html = '';",
+    '        text = JSON.stringify(states);',
+    '    }',
+    `    for (let i = 0; i < text.length; i += ${PIECE}) {`,
+    `        console.log('${MARK}' + text.slice(i, i + ${PIECE}));`,
+    '    }',
     '});',
     '',
 ].join('\n');
+
+/**
+ * The states of the page that the test file of the panel wrote. What the application itself logs is left out.
+ *
+ * @param {string[]} logs
+ * @returns {Object[]}
+ */
+export const readStates = (logs) => {
+    try {
+        return JSON.parse(logs.filter((line) => line.startsWith(MARK)).map((line) => line.slice(MARK.length)).join(''));
+    } catch (e) {
+        return [];
+    }
+};
 
 /**
  * Make the panel of the root work.
@@ -235,13 +265,7 @@ export const mountWebTry = (root, config, sandbox, files, onInsert) => {
                     : report.errors[0].message;
                 await draw([{error: message, url: '', snapshot: ''}]);
             } else {
-                await draw((report.logs || []).map((line) => {
-                    try {
-                        return JSON.parse(line);
-                    } catch (e) {
-                        return null;
-                    }
-                }));
+                await draw(readStates(report.logs || []));
             }
         } catch (error) {
             Notification.exception(error);

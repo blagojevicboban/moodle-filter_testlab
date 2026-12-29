@@ -368,10 +368,11 @@ test('navigation, route params, back and 404', async() => {
 // The panel that drives the page is an AMD module (it imports Moodle's core): its pure part is taken out of the source.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {insertSnippet} from '../../amd/src/jest/insert.js';
 const panelSource = readFileSync(new URL('../../amd/src/jest/webtry.js', import.meta.url), 'utf8');
 const pure = panelSource.slice(panelSource.indexOf('const quote'), panelSource.indexOf('/**\n * Make the panel'))
     .replace(/export const/g, 'const');
-const panel = vm.runInNewContext(`${pure}\n({locatorCode, stepCode, testCode, tryScript});`);
+const panel = vm.runInNewContext(`${pure}\n({locatorCode, stepCode, testCode, tryScript, readStates});`);
 
 test('the panel writes the steps as the code of a test', () => {
     assert.equal(panel.locatorCode('role', 'button: Log in'), "page.getByRole('button', {name: 'Log in'})");
@@ -392,10 +393,53 @@ test('the panel replays the steps on a fresh page and logs the page after each o
     ];
     const report = run(panel.tryScript(steps), {'src/app.js': APP}, {});
     assert.deepEqual(report.errors, []);
-    const lines = report.logs.map((line) => JSON.parse(line));
+    const lines = [...panel.readStates(report.logs)];
     assert.equal(lines.length, 4);
     assert.deepEqual(lines.map((line) => line.error === ''), [true, true, false, true]);
     assert.match(lines[2].error, /Timeout/);
     assert.match(lines[3].url, /\/home$/);
     assert.match(lines[3].snapshot, /"Hello Ana"/);
+});
+
+test('the panel shows the first page of every ready web exercise, also a long one', () => {
+    PRESETS.filter((config) => config.module === 'web').forEach((config) => {
+        const report = run(panel.tryScript([]), {'src/app.js': config.files['src/app.js']}, {});
+        const states = panel.readStates(['the application logs', ...report.logs]);
+        assert.equal(states.length, 1, config.preset);
+        assert.match(states[0].html, /^<[a-z]/, config.preset);
+    });
+});
+
+test('many long pages fit in the log: the oldest ones lose the preview', () => {
+    const steps = Array.from({length: 30}, () => ({action: 'goto', value: '/'}));
+    const app = PRESETS.find((config) => config.preset === 'web-todo').files['src/app.js'];
+    const states = panel.readStates(run(panel.tryScript(steps), {'src/app.js': app}, {}).logs);
+    assert.equal(states.length, 31);
+    assert.notEqual(states[30].html, '');
+});
+
+test('generated code can be inserted into the tests of every ready exercise, twice', () => {
+    const pureOf = (file, from, to, names) => {
+        const text = readFileSync(new URL(`../../amd/src/jest/${file}.js`, import.meta.url), 'utf8');
+        return vm.runInNewContext(`${text.slice(text.indexOf(from), text.indexOf(to)).replace(/export const/g, 'const')}
+({${names}});`);
+    };
+    const api = pureOf('tryit', '/**\n * Convert a session', '/**\n * Make the form', 'apiTestCode');
+    const load = pureOf('loadtry', 'const quote', '/**\n * The points of', 'planTest');
+    const snippets = {
+        web: panel.testCode([]),
+        api: api.apiTestCode([{method: 'GET', url: '/', headers: {}, body: ''}]),
+        load: load.planTest({users: 2, rampUp: 0, duration: 2, think: 0, steps: []}),
+    };
+    PRESETS.filter((config) => snippets[config.module]).forEach((config) => {
+        const path = config.constraints.editable[0];
+        const code = insertSnippet(insertSnippet(config.files[path], snippets[config.module]), snippets[config.module]);
+        const files = Object.fromEntries(Object.entries(config.files).filter(([name]) => name.startsWith('src/')));
+        const report = run(code, files, {});
+        assert.deepEqual(report.errors, [], config.preset);
+        assert.ok(report.tests.filter((one) => /^recorded/.test(one.name)).length === 2, config.preset);
+    });
+    assert.equal(insertSnippet('', "import a from 'a';\n\ntest();\n"), "import a from 'a';\n\ntest();\n");
+    assert.equal(insertSnippet("import {b} from 'x';\n", "import {b, c} from 'x';\n\nc();\n"),
+        "import {c} from 'x';\nimport {b} from 'x';\n\nc();\n");
 });

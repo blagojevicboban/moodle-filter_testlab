@@ -61,8 +61,8 @@ installation, the configuration file and the command line in class, and use the 
   on the CodeLab runner; without a runner the question works as a practice exercise without a mark, and the form says so.
 - Everything is deterministic: virtual time, a seeded random generator (`xorshift32`), whole numbers only in TL.
 - `skip` and `only` are not allowed in graded suites, and a test without a check (`expect`) does not count.
-- Students' copies of embedded exercises in `filter_testlab` are saved on the server for the number of days in the filter
-  settings (365 by default) and deleted by a scheduled task; use a Quiz (`qtype_testlab`) or an Assignment
+- Students' copies of embedded exercises in `filter_testlab` are saved on the server until the student presses
+  *Restore original* or the page or the course is deleted; use a Quiz (`qtype_testlab`) or an Assignment
   (`assignsubmission_testlab`) for graded submissions.
 - A phone works: touch and the keyboard are both supported.
 

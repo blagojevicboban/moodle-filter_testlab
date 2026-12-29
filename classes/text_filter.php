@@ -32,6 +32,9 @@ namespace filter_testlab;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class text_filter extends \core_filters\text_filter {
+    /** @var \WeakMap|null Pages where the viewer is already scheduled. */
+    private static ?\WeakMap $initialised = null;
+
     /**
      * Load the TestLab viewer AMD module when the text contains an embedded exercise.
      *
@@ -44,7 +47,12 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || strpos($text, 'data-testlab') === false) {
             return $text;
         }
-        $PAGE->requires->js_call_amd('filter_testlab/viewer', 'init', [$this->work_settings()]);
+        // The viewer shows every exercise of the page, so it is called once however many texts have one.
+        self::$initialised ??= new \WeakMap();
+        if (!isset(self::$initialised[$PAGE])) {
+            self::$initialised[$PAGE] = true;
+            $PAGE->requires->js_call_amd('filter_testlab/viewer', 'init', [self::work_settings($PAGE->context)]);
+        }
         return $text;
     }
 
@@ -52,20 +60,21 @@ class text_filter extends \core_filters\text_filter {
      * What the class view and Follow the teacher need: students keep their copies, teachers see the class and broadcast.
      * Added to the page, not to the filtered text, so it is not cached for other users.
      *
+     * @param \context $context context of the page
      * @return array
      */
-    protected function work_settings(): array {
+    protected static function work_settings(\context $context): array {
         $work = [
-            'contextid' => (int) $this->context->id,
+            'contextid' => (int) $context->id,
             'share' => false,
             'view' => false,
             'broadcast' => false,
             'follow' => false,
         ];
-        if (isloggedin() && !isguestuser() && $this->context->get_course_context(false)) {
-            $work['share'] = has_capability('filter/testlab:sharework', $this->context);
-            $work['view'] = has_capability('filter/testlab:viewclasswork', $this->context);
-            $work['broadcast'] = has_capability('filter/testlab:broadcast', $this->context);
+        if (isloggedin() && !isguestuser() && $context->get_course_context(false)) {
+            $work['share'] = has_capability('filter/testlab:sharework', $context);
+            $work['view'] = has_capability('filter/testlab:viewclasswork', $context);
+            $work['broadcast'] = has_capability('filter/testlab:broadcast', $context);
             $work['follow'] = !$work['broadcast'];
         }
         return $work;

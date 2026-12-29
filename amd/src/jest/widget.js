@@ -31,6 +31,7 @@ import {mountTry} from './tryit';
 import {mountWebTry} from './webtry';
 import {mountLoadTry} from './loadtry';
 import {downloadHtmlReport} from './exportreport';
+import {insertSnippet} from './insert';
 import {resultsContext, STRINGS} from './results';
 
 /** Pause after the last edit before watch mode runs again. */
@@ -98,7 +99,7 @@ const workspaceContext = (config, options, id) => {
     return {
         id,
         title: options.title || '',
-        cancheck: !options.readOnly && !!(task.mutants || []).length,
+        cancheck: !options.readOnly && options.canCheck !== false && !!(task.mutants || []).length,
         readonly: !!options.readOnly,
         isapi: config.module === 'api',
         isweb: config.module === 'web',
@@ -126,6 +127,7 @@ const workspaceContext = (config, options, id) => {
  * @param {string} [options.title]
  * @param {Object<string, string>} [options.files] what the student had before
  * @param {boolean} [options.readOnly]
+ * @param {boolean} [options.canCheck] false hides the check against the mutants
  * @param {Function} [options.onChange] called with the editable files after every edit
  */
 export const mount = async(element, config, options = {}) => {
@@ -197,9 +199,7 @@ export const mount = async(element, config, options = {}) => {
             return;
         }
         const [, editor] = entry;
-        const current = editor.getValue();
-        const sep = current.trim() === '' ? '' : '\n\n';
-        editor.setValue(`${current.trimEnd()}${sep}${snippet}`);
+        editor.setValue(insertSnippet(editor.getValue(), snippet));
         changed();
     };
 

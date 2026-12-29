@@ -49,4 +49,23 @@ final class text_filter_test extends \advanced_testcase {
         $html = '<div class="testlab-embed" data-testlab="1" data-preset="design-discount"></div>';
         $this->assertSame($html, $filter->filter($html));
     }
+
+    /**
+     * The viewer is called once for a page, with the context of the page, however many texts have an exercise.
+     */
+    public function test_viewer_is_called_once(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $PAGE = new \moodle_page();
+        $PAGE->set_url('/course/view.php', ['id' => $course->id]);
+        $PAGE->set_context($context);
+        $html = '<div class="testlab-embed" data-testlab="1" data-preset="design-discount"></div>';
+        (new text_filter(\context_system::instance(), []))->filter($html);
+        (new text_filter($context, []))->filter($html);
+        $end = $PAGE->requires->get_end_code();
+        $this->assertSame(1, substr_count($end, "require(['filter_testlab/viewer']"));
+        $this->assertStringContainsString('"contextid":' . $context->id, $end);
+    }
 }

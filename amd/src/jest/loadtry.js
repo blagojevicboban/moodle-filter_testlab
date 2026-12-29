@@ -86,6 +86,18 @@ export const planCode = (plan) => [
 ].join('\n');
 
 /**
+ * The plan as a whole test: its constant stays inside, so the test can be inserted more than once.
+ *
+ * @param {Object} plan
+ * @returns {string}
+ */
+export const planTest = (plan) => {
+    const [system, simulate, , ...code] = planCode(plan).trimEnd().split('\n');
+    return [system, simulate, '', "test('recorded load', () => {", ...code.map((line) => `    ${line}`),
+        '    expect(result.requests).toBeGreaterThan(0);', '});', ''].join('\n');
+};
+
+/**
  * The test file that runs the plan and writes the result as lines of JSON to the log, in pieces that join into one text.
  * The timeline goes as lists of numbers to keep the text short.
  *
@@ -253,7 +265,7 @@ export const mountLoadTry = (root, config, sandbox, files, onInsert) => {
         if (e.target.closest('[data-action="loadrun"]')) {
             run();
         } else if (e.target.closest('[data-action="insertload"]') && onInsert && lastPlan) {
-            onInsert(planCode(lastPlan));
+            onInsert(planTest(lastPlan));
         }
     });
     panel.addEventListener('keydown', (e) => {

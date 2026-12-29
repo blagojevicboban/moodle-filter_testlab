@@ -23,7 +23,8 @@
  *   Stop following brings back the student's own work. Short web service calls and polling, so it works on every host.
  *
  * The lab gives an adapter: {root, editable, original, getState(), setState(json), onChange(callback),
- * mount(element, json), getExtra(), setExtra(text)}; the state is a JSON text, the extra (optional) a small text with the
+ * mount(element, json), key, getExtra(), setExtra(text)}; the key (optional) tells the exercise apart when all exercises
+ * start with the same state, the state is a JSON text, the extra (optional) a small text with the
  * place of a run.
  *
  * @module     filter_testlab/classlive
@@ -491,7 +492,7 @@ export const attach = async({adapter, work}) => {
         return;
     }
     const s = await loadStrings();
-    const key = workKey(adapter.original);
+    const key = workKey(adapter.key || adapter.original);
     const bar = el('div', {'class': 'filter_testlab-live'});
     adapter.root.before(bar);
     const mode = {following: false};
