@@ -20,6 +20,8 @@
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+import {TIT_PRESETS} from './presets_tit';
+
 const DISCOUNT = [
     'fn discount(total, age) {',
     '    if (age < 18) {',
@@ -1128,11 +1130,15 @@ export const PRESETS = [
         task: {
             kind: 'test_plan',
             fields: [
-                {id: 'title', label: 'Title', type: 'text', min: 10, any: [['login', 'sign in', 'log in']]},
-                {id: 'precondition', label: 'Precondition', type: 'text', min: 10, any: [['account', 'user']]},
-                {id: 'steps', label: 'Steps and expected results', type: 'steps', min: 3, any: [['password']],
+                {id: 'title', label: 'Title', type: 'text', min: 10,
+                    any: [['login', 'sign in', 'log in', 'prijav', 'logov', 'пријав', 'логов']]},
+                {id: 'precondition', label: 'Precondition', type: 'text', min: 10,
+                    any: [['account', 'user', 'nalog', 'korisni', 'налог', 'корисни']]},
+                {id: 'steps', label: 'Steps and expected results', type: 'steps', min: 3,
+                    any: [['password', 'lozink', 'sifr', 'šifr', 'лозинк', 'шифр']],
                     hint: 'One step per line: action | expected result'},
-                {id: 'data', label: 'Test data', type: 'text', min: 5, any: [['@', 'user', 'name']]},
+                {id: 'data', label: 'Test data', type: 'text', min: 5,
+                    any: [['@', 'user', 'name', 'korisni', 'ime', 'корисни', 'име']]},
             ],
         },
     },
@@ -1143,10 +1149,14 @@ export const PRESETS = [
         task: {
             kind: 'bug_report',
             fields: [
-                {id: 'title', label: 'Title', type: 'text', min: 15, any: [['shipping', 'delivery']], forbid: ['not working']},
+                {id: 'title', label: 'Title', type: 'text', min: 15,
+                    any: [['shipping', 'delivery', 'dostav', 'isporuk', 'postarin', 'poštarin', 'достав', 'испорук']],
+                    forbid: ['not working']},
                 {id: 'steps', label: 'Steps to reproduce', type: 'steps', min: 3, any: [['5000']]},
-                {id: 'expected', label: 'Expected result', type: 'text', min: 10, any: [['free', '0']]},
-                {id: 'actual', label: 'Actual result', type: 'text', min: 10, any: [['300', 'charged', 'paid']]},
+                {id: 'expected', label: 'Expected result', type: 'text', min: 10,
+                    any: [['free', '0', 'besplat', 'бесплат']]},
+                {id: 'actual', label: 'Actual result', type: 'text', min: 10,
+                    any: [['300', 'charged', 'paid', 'napla', 'напла']]},
                 {id: 'type', label: 'Kind of defect', type: 'select',
                     options: ['Boundary value', 'Wrong text', 'Slow response', 'Layout'], answer: 0},
                 {id: 'severity', label: 'Severity', type: 'select',
@@ -1192,6 +1202,7 @@ export const PRESETS = [
             ],
         },
     },
+    ...TIT_PRESETS,
 ];
 
 /**

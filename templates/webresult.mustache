@@ -23,17 +23,19 @@
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Context variables required for this template:
-    * entries - n, text (the step), ok, error, url, snapshot (the page as text), open (the last one)
+    * entries - n, text (the step), ok, error, url, snapshot (the page as text), previewhtml (static HTML preview), open (the last one)
     * hascode - whether there is code to show
+    * caninsert - whether the code can be inserted into the editor
     * code - the code of the test that does the steps
 
     Example context (json):
     {
         "hascode": true,
+        "caninsert": true,
         "code": "await page.getByRole('button').click();",
         "entries": [
             {"n": 1, "text": "await page.getByRole('button').click();", "ok": true, "error": "", "url": "http://localhost:3000/",
-             "snapshot": "  main\n    h1 (heading)", "open": true}
+             "snapshot": "  main\n    h1 (heading)", "previewhtml": "<h1>Hi</h1>", "open": true}
         ]
     }
 }}
@@ -46,6 +48,9 @@
                 {{^ok}}<span class="badge badge-warning bg-warning text-dark">{{error}}</span>{{/ok}}
                 {{#url}}<span class="text-muted small">{{url}}</span>{{/url}}
             </summary>
+            {{#previewhtml}}
+            <iframe class="filter-testlab-webpreview" sandbox="" title="{{#str}}web_preview, filter_testlab{{/str}}" srcdoc="{{previewhtml}}"></iframe>
+            {{/previewhtml}}
             {{#snapshot}}<pre class="filter-testlab-body">{{snapshot}}</pre>{{/snapshot}}
         </details>
     </li>
@@ -54,4 +59,7 @@
 {{#hascode}}
 <p class="small mb-1">{{#str}}web_code, filter_testlab{{/str}}</p>
 <pre class="filter-testlab-body" data-region="webcode">{{code}}</pre>
+{{#caninsert}}
+<button type="button" class="btn btn-secondary btn-sm mt-1" data-action="insertweb">{{#str}}insert_test, filter_testlab{{/str}}</button>
+{{/caninsert}}
 {{/hascode}}

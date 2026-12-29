@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 (2026-12-30)
+
+- 11 new curriculum exercises (39 total): `jest-tdd`, `jest-param`, `jest-doubles`, `api-openapi`, `api-workflow`, `api-mock`,
+  `web-auth`, `web-nav`, `load-db-bench`, `doc-strategy` and `coverage-mcdc`.
+- MC/DC coverage criterion (`mcdc`) for TL programs (short-circuit independence pairs, matching `qtype_testlab` 1.1.0).
+- Visual sandboxed page preview (`page.html()`), locator stability indicator and one-click Insert into test in Web, API and Load panels.
+- Environment selector in the API request form and `{{var}}` interpolation in headers set via `client.setHeader()`.
+- Standalone HTML test execution report export (`Export report (HTML)`).
+- Localized field labels, options, conditions, actions and parameters for built-in document and test-design presets (`en`, `sr_lt`, `sr_cr`),
+  plus Serbian Latin and Cyrillic keyword stems for `doc-testcase` and `doc-bugreport`.
+- Read-only embed mode (`data-readonly="1"`).
+- Student work persistence on the server, Class view and live teacher broadcast (`classlive`), scheduled cleanup task and Privacy API.
+
 ## 1.0.0 (2026-12-12)
 
 First stable release.

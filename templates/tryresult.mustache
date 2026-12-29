@@ -25,10 +25,12 @@
     Context variables required for this template:
     * entries - method, url, status, statustext, good (2xx), time, headers, body, error, open (the last one)
     * empty - nothing was sent yet
+    * caninsert - whether the session can be inserted as a test
 
     Example context (json):
     {
         "empty": false,
+        "caninsert": true,
         "entries": [
             {"method": "GET", "url": "/books", "status": 200, "statustext": "OK", "good": true, "time": 20,
              "headers": "content-type: application/json", "body": "{\"total\": 3}", "error": "", "open": true}
@@ -54,4 +56,7 @@
     </li>
     {{/entries}}
 </ol>
+{{#caninsert}}
+<button type="button" class="btn btn-secondary btn-sm mt-1" data-action="insertapi">{{#str}}insert_test, filter_testlab{{/str}}</button>
+{{/caninsert}}
 {{/empty}}

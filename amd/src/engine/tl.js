@@ -347,9 +347,10 @@ const COMPARE = {
  * @param {Array<Object>} program from parse()
  * @param {number[]} args one signed 32-bit integer for every parameter
  * @param {Set<string>} [hits] receives the keys of what the run covers; the program must come from coverage.instrument()
+ * @param {Array<Object>} [evals] receives per-decision condition evaluations for MC/DC
  * @returns {string} the outcome: the value in JSON, or error:code
  */
-export const run = (program, args, hits) => {
+export const run = (program, args, hits, evals) => {
     const byName = new Map(program.map((f) => [f.name, f]));
     let steps = 0;
     let calls = 0;
@@ -357,6 +358,7 @@ export const run = (program, args, hits) => {
     let defs = new Map();
     // The decisions of the function under test, null once a loop ran twice.
     let path = [];
+    const condStack = [];
     const outcome = (kind, id, value) => {
         if (hits) {
             hits.add(`${kind}${id}${value ? 'T' : 'F'}`);
@@ -383,8 +385,26 @@ export const run = (program, args, hits) => {
         const value = compute(node, scope);
         if (node.c !== undefined && typeof value === 'number') {
             outcome('k', node.c, value);
+            if (condStack.length) {
+                condStack[condStack.length - 1][node.c] = Boolean(value);
+            }
         }
         return value;
+    };
+
+    const evalDecision = (node, scope) => {
+        if (!evals) {
+            return int(evaluate(node.cond, scope));
+        }
+        const conds = {};
+        condStack.push(conds);
+        try {
+            const yes = int(evaluate(node.cond, scope));
+            evals.push({s: node.s, out: Boolean(yes), conds});
+            return yes;
+        } finally {
+            condStack.pop();
+        }
     };
 
     const compute = (node, scope) => {
@@ -478,7 +498,7 @@ export const run = (program, args, hits) => {
                 break;
             }
             case 'if': {
-                const yes = int(evaluate(node.cond, scope));
+                const yes = evalDecision(node, scope);
                 decide(node, yes);
                 if (yes) {
                     return block(node.then, scope);
@@ -486,7 +506,7 @@ export const run = (program, args, hits) => {
                 return node.other ? block(node.other, scope) : undefined;
             }
             default: {
-                let yes = int(evaluate(node.cond, scope));
+                let yes = evalDecision(node, scope);
                 decide(node, yes);
                 let rounds = 0;
                 while (yes) {
@@ -495,7 +515,7 @@ export const run = (program, args, hits) => {
                         return result;
                     }
                     tick();
-                    yes = int(evaluate(node.cond, scope));
+                    yes = evalDecision(node, scope);
                     outcome('b', node.s, yes);
                     if (yes && ++rounds && calls === 1) {
                         path = null;

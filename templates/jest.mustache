@@ -71,6 +71,7 @@
         {{#cancheck}}
         <button type="button" class="btn btn-secondary btn-sm" data-action="check">{{#str}}check, filter_testlab{{/str}}</button>
         {{/cancheck}}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="exportreport" disabled>{{#str}}export_report, filter_testlab{{/str}}</button>
         <button type="button" class="btn btn-link btn-sm" data-action="reset">{{#str}}reset, filter_testlab{{/str}}</button>
         <label class="filter-testlab-watch">
             <input type="checkbox" data-region="watch"> {{#str}}watch, filter_testlab{{/str}}
@@ -93,6 +94,11 @@
                        aria-label="{{#str}}try_url, filter_testlab{{/str}}">
                 <button type="button" class="btn btn-primary btn-sm" data-action="send">{{#str}}try_send, filter_testlab{{/str}}</button>
                 <button type="button" class="btn btn-link btn-sm" data-action="clear">{{#str}}try_clear, filter_testlab{{/str}}</button>
+            </div>
+            <div class="filter-testlab-tryline">
+                <label class="filter-testlab-field">{{#str}}try_env, filter_testlab{{/str}}
+                    <input type="text" class="form-control" data-field="env" spellcheck="false" autocomplete="off"
+                           placeholder="{{#str}}try_env_placeholder, filter_testlab{{/str}}"></label>
             </div>
             <label class="small" for="{{id}}-headers">{{#str}}try_headers, filter_testlab{{/str}}</label>
             <textarea id="{{id}}-headers" class="form-control" rows="2" spellcheck="false" data-field="headers"></textarea>
@@ -157,6 +163,7 @@
                 <button type="button" class="btn btn-link btn-sm" data-action="undo">{{#str}}web_undo, filter_testlab{{/str}}</button>
                 <button type="button" class="btn btn-link btn-sm" data-action="clear">{{#str}}try_clear, filter_testlab{{/str}}</button>
             </div>
+            <div data-region="locbadge" class="filter-testlab-locbadge small"></div>
         </div>
         <div data-region="webresult" aria-live="polite"></div>
     </details>

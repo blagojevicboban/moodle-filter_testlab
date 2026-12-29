@@ -44,7 +44,30 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || strpos($text, 'data-testlab') === false) {
             return $text;
         }
-        $PAGE->requires->js_call_amd('filter_testlab/viewer', 'init');
+        $PAGE->requires->js_call_amd('filter_testlab/viewer', 'init', [$this->work_settings()]);
         return $text;
+    }
+
+    /**
+     * What the class view and Follow the teacher need: students keep their copies, teachers see the class and broadcast.
+     * Added to the page, not to the filtered text, so it is not cached for other users.
+     *
+     * @return array
+     */
+    protected function work_settings(): array {
+        $work = [
+            'contextid' => (int) $this->context->id,
+            'share' => false,
+            'view' => false,
+            'broadcast' => false,
+            'follow' => false,
+        ];
+        if (isloggedin() && !isguestuser() && $this->context->get_course_context(false)) {
+            $work['share'] = has_capability('filter/testlab:sharework', $this->context);
+            $work['view'] = has_capability('filter/testlab:viewclasswork', $this->context);
+            $work['broadcast'] = has_capability('filter/testlab:broadcast', $this->context);
+            $work['follow'] = !$work['broadcast'];
+        }
+        return $work;
     }
 }

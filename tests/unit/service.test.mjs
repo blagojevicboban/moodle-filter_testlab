@@ -298,7 +298,8 @@ test('weak API tests leave mutants alive', () => {
 
 test('the presets of the module are valid and their starting tests do not get the full mark', () => {
     const presets = PRESETS.filter((p) => p.module === 'api');
-    assert.deepEqual(presets.map((p) => p.preset), ['api-books', 'api-auth', 'api-contract']);
+    assert.deepEqual(presets.map((p) => p.preset),
+        ['api-books', 'api-auth', 'api-contract', 'api-openapi', 'api-workflow', 'api-mock']);
     for (const preset of presets) {
         assert.deepEqual(parseConfig(JSON.stringify(preset)).errors, [], preset.preset);
         const result = grade('api_test', preset, {});
@@ -389,4 +390,54 @@ test('name length', async() => {
 });
 `);
     assert.deepEqual([result.reason, result.fraction, result.killed >= 3], ['', 1, true]);
+});
+
+test('the openapi, workflow and mock API presets kill their mutants', () => {
+    const openapi = solve('api-openapi', `import model from '../src/service';
+import {createClient} from 'testlab/api';
+const schema = {type: 'object', required: ['id', 'title', 'priority', 'done'], additionalProperties: false,
+    properties: {id: {type: 'integer'}, title: {type: 'string'}, priority: {type: 'string', enum: ['low', 'medium', 'high']},
+        done: {type: 'boolean'}}};
+test('contract and validation', async() => {
+    const client = createClient(model);
+    const list = await client.get('/api/v1/tasks');
+    list.json().items.forEach((item) => expect(item).toMatchSchema(schema));
+    expect((await client.post('/api/v1/tasks', {title: 'a', priority: 'low'})).status).toBe(422);
+    expect((await client.post('/api/v1/tasks', {title: 'ok', priority: 'urgent'})).status).toBe(422);
+});
+`);
+    assert.deepEqual([openapi.reason, openapi.fraction, openapi.killed], ['', 1, 4]);
+
+    const workflow = solve('api-workflow', `import model from '../src/service';
+import {createClient} from 'testlab/api';
+test('protected routes and full CRUD flow', async() => {
+    const anon = createClient(model, {env: 'dev'});
+    expect((await anon.post('http://dev.local/items', {name: 'x', qty: 1})).status).toBe(401);
+    const login = await anon.post('http://dev.local/login', {username: '{{user}}', password: '{{pass}}'});
+    anon.vars.token = login.json().token;
+    anon.setHeader('Authorization', 'Bearer {{token}}');
+    const created = await anon.post('http://dev.local/items', {name: 'box', qty: 2});
+    expect(created.status).toBe(201);
+    const id = created.json().id;
+    anon.clearHeaders();
+    expect((await anon.delete('http://dev.local/items/' + id)).status).toBe(401);
+    anon.setHeader('Authorization', 'Bearer {{token}}');
+    expect((await anon.delete('http://dev.local/items/' + id)).status).toBe(204);
+});
+`);
+    assert.deepEqual([workflow.reason, workflow.fraction, workflow.killed], ['', 1, 4]);
+
+    const mock = solve('api-mock', `import model from '../src/service';
+import {createClient} from 'testlab/api';
+test('api key, validation and rate limit', async() => {
+    const client = createClient(model);
+    expect((await client.post('/payments', {amount: 10, currency: 'EUR'})).status).toBe(401);
+    const h = {headers: {'X-API-Key': 'pay-key-1'}};
+    expect((await client.post('/payments', {amount: 0, currency: 'EUR'}, h)).status).toBe(422);
+    expect((await client.post('/payments', {amount: 10, currency: 'GBP'}, h)).status).toBe(422);
+    expect((await client.post('/payments', {amount: 10, currency: 'EUR'}, h)).status).toBe(201);
+    expect((await client.post('/payments', {amount: 10, currency: 'EUR'}, h)).status).toBe(429);
+});
+`);
+    assert.deepEqual([mock.reason, mock.fraction, mock.killed], ['', 1, 4]);
 });

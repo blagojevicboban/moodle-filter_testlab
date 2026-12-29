@@ -7,10 +7,11 @@ cases, code coverage and mutation testing, JavaScript unit testing, testing web 
 testing and test documents. It follows the Software testing subject of the Serbian secondary school curriculum for IT
 technicians (Prosvetni glasnik 12/2024). Tools are simulated, with no vendor names or looks.
 
-TestLab is a family of three plugins: `filter_testlab` (this one: the laboratory), `tiny_testlab` (a TinyMCE button
-that inserts exercises) and `qtype_testlab` (quiz questions graded on the server).
+TestLab is a family of four plugins: `filter_testlab` (this one: the laboratory), `tiny_testlab` (a TinyMCE button
+that inserts exercises), `qtype_testlab` (quiz questions graded on the server) and `assignsubmission_testlab`
+(assignment submissions).
 
-**Status: 1.0.0 stable.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
+**Status: 1.1.0 stable.** Test design works: equivalence classes and boundary values, decision tables, cause-effect
 graphs, pairs of values and test cases that kill mutants of a program written in TL, a small language
 ([docs/SEMANTICS.md](docs/SEMANTICS.md), sections 6 to 8). White box testing works: statement, branch, condition and path
 coverage and definition-use pairs of a TL program, with its control flow graph (section 9). JavaScript unit testing works: a workspace with the files in tabs, a mini test framework in
@@ -28,9 +29,11 @@ differs from the real tools: [docs/SEMANTICS.md](docs/SEMANTICS.md), section 5.
 <div class="testlab-embed" data-testlab="1" data-preset="jest-cart"></div>
 ```
 
-Ready exercises: `design-discount`, `design-bva`, `design-find`, `design-table`, `design-graph`, `design-pairwise`,
-`coverage-branches`, `coverage-conditions`, `coverage-paths`, `coverage-defuse`, `jest-cart`, `jest-mock`, `api-books`,
-`api-auth`, `api-contract`, `web-login`, `web-todo`, `web-wait`, `load-shop`, `load-db`, `load-lock`, `jest-flawed`, `jest-goal`, `doc-testcase`, `doc-bugreport`, `doc-pyramid`, `doc-terms`.
+Ready exercises (39): `design-discount`, `design-bva`, `design-find`, `design-table`, `design-graph`, `design-pairwise`,
+`coverage-branches`, `coverage-conditions`, `coverage-mcdc`, `coverage-paths`, `coverage-defuse`, `jest-cart`, `jest-mock`,
+`jest-spy`, `jest-flawed`, `jest-goal`, `jest-tdd`, `jest-param`, `jest-doubles`, `api-books`, `api-auth`, `api-contract`,
+`api-openapi`, `api-workflow`, `api-mock`, `web-login`, `web-todo`, `web-wait`, `web-auth`, `web-nav`, `load-shop`,
+`load-db`, `load-lock`, `load-db-bench`, `doc-testcase`, `doc-bugreport`, `doc-pyramid`, `doc-terms`, `doc-strategy`.
 
 or with a scenario of your own in `data-config` (JSON, format in [docs/SEMANTICS.md](docs/SEMANTICS.md)).
 

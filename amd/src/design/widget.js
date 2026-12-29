@@ -34,6 +34,7 @@ import {grade, kindOf, checkTests, MAX_ROWS} from '../engine/design';
 import {designContext, STRINGS} from './results';
 import {drawGraph} from './graph';
 import {drawCfg} from './cfgview';
+import {localizeDesignConfig} from '../presetlabels';
 
 /** Strings the workspace writes itself. */
 const LOCAL = ['design_status_ok', 'design_status_wrong', 'design_status_invalid', 'design_status_extra',
@@ -163,6 +164,7 @@ const workspaceContext = (config, options, id) => {
  * @param {Function} [options.onChange] called with the answer after every edit
  */
 export const mount = async(element, config, options = {}) => {
+    config = await localizeDesignConfig(config);
     const task = config.task || {};
     const kind = kindOf(config);
     const answer = options.answer || {};

@@ -149,7 +149,7 @@ const solve = (id, testSource) => {
 
 test('the presets of the module are valid and their starting tests do not get the full mark', () => {
     const presets = PRESETS.filter((p) => p.module === 'load');
-    assert.deepEqual(presets.map((p) => p.preset), ['load-shop', 'load-db', 'load-lock']);
+    assert.deepEqual(presets.map((p) => p.preset), ['load-shop', 'load-db', 'load-lock', 'load-db-bench']);
     for (const preset of presets) {
         assert.deepEqual(parseConfig(JSON.stringify(preset)).errors, [], preset.preset);
         const result = grade('load_find', preset, {});
@@ -240,6 +240,23 @@ test('fifty buyers do not break the server, but the lock is the ceiling', () => 
 });
 `);
     assert.deepEqual([result.reason, result.fraction, result.killed], ['', 1, 6]);
+});
+
+test('the db benchmark preset: OLTP vs OLAP tests kill its mutants', () => {
+    const result = solve('load-db-bench', `import system from '../src/system';
+import {simulate} from 'testlab/load';
+test('OLTP is fast and indexed', () => {
+    const res = simulate(system, {users: 4, duration: 15, think: 500, steps: ['/oltp']});
+    expect(res.errors).toBe(0);
+    expect(res.p95).toBeLessThan(15);
+});
+test('OLAP scan stays within budget and pool handles concurrency', () => {
+    const olap = simulate(system, {users: 4, duration: 15, think: 300, steps: ['/olap']});
+    expect(olap.p95).toBeGreaterThan(40);
+    expect(olap.p95).toBeLessThan(100);
+});
+`);
+    assert.deepEqual([result.reason, result.fraction, result.killed], ['', 1, 4]);
 });
 
 test('the share of the time that the workers and the connections are busy', () => {

@@ -38,4 +38,11 @@ export const SOLUTIONS = {
     },
     'doc-pyramid': {unit: '3', integration: '16', ui: '60', total: '79', level: '2', share: '75'},
     'doc-terms': {c1: '0', c2: '1', c3: '2', c4: '1', c5: '2'},
+    'doc-strategy': {
+        scope: 'Unit tests, API services and web interface of the shop',
+        levels: 'Unit | Verify individual functions\nIntegration | Verify API endpoints\nSystem | Verify end-to-end web flows',
+        criteria: 'All tests pass with 85% branch coverage and zero critical defects',
+        risk: '2',
+        owner: '1',
+    },
 };

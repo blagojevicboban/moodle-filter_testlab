@@ -26,4 +26,5 @@ Plan po fazama je u `DOCS/PLAN-00-testlab.md` (van repozitorijuma).
       `doc-*` vežbe, `jest-flawed` i `jest-goal`, `bug_report`, `test_plan`, `pyramid` i `cards` u qtype-u.
       Posle faze G, po potrebi: izvoz izveštaja o izvršenim testovima, polja sa listom redova, prevod naslova i opcija u
       presetima, emitovanje nastavnika i prikaz rezultata razreda (`classlive.js`), tema i paleta.
-- [ ] Faza H: biblioteka preseta, demo kursevi, vodič, 1.0.0.
+- [x] Faza H: biblioteka preseta (28 vežbi), demo kursevi, vodič za nastavnika, 1.0.0.
+- [ ] Dalja unapređenja: videti `docs/moodle-testlab/PLAN-01-testlab-unapredjenje.md`.

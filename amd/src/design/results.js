@@ -31,9 +31,10 @@ export const STRINGS = ['design_score', 'design_killed', 'design_mutant_killed',
     'design_wrongtests', 'design_wrongcase', 'design_bva_input', 'design_bva_extra', 'design_table_right', 'design_table_missing',
     'design_table_wrong', 'design_effect_right', 'design_effect_wrong', 'design_pairs', 'design_missingpair',
     'design_morepairs', 'design_morerows', 'design_mutation_score', 'design_equivalent', 'design_equivalent_item',
-    'design_cov_result', 'design_cov_summary', 'cov_statements', 'cov_branches', 'cov_conditions', 'cov_paths', 'cov_defuse',
-    'design_miss_statement', 'design_miss_branch_true', 'design_miss_branch_false', 'design_miss_condition_true',
-    'design_miss_condition_false', 'design_miss_path', 'design_miss_defuse', 'design_morecoverage', 'design_yes', 'design_no'];
+    'design_cov_result', 'design_cov_summary', 'cov_statements', 'cov_branches', 'cov_conditions', 'cov_mcdc', 'cov_paths',
+    'cov_defuse', 'design_miss_statement', 'design_miss_branch_true', 'design_miss_branch_false', 'design_miss_condition_true',
+    'design_miss_condition_false', 'design_miss_mcdc', 'design_miss_path', 'design_miss_defuse', 'design_morecoverage',
+    'design_yes', 'design_no'];
 
 /**
  * Whole percent of a part.
@@ -103,6 +104,8 @@ export const designContext = (config, grade, str) => {
                 add(false, `design_miss_branch_${item.value}`, item);
             } else if (grade.criterion === 'conditions') {
                 add(false, `design_miss_condition_${item.value}`, item);
+            } else if (grade.criterion === 'mcdc') {
+                add(false, 'design_miss_mcdc', item);
             } else if (grade.criterion === 'paths') {
                 const path = item.steps.map((step) => `${step.line} ${outcome(step.value)}`).join(', ');
                 add(false, 'design_miss_path', {path: path || '-'});

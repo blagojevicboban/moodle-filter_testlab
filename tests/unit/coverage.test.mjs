@@ -101,6 +101,7 @@ test('every coverage exercise that comes with the plugin can be solved', () => {
         'coverage-conditions': [[17, 0, 0], [18, 600, 0], [18, 0, 0], [18, 0, 5]],
         'coverage-paths': [[1000, 1], [1000, 0], [5000, 1], [5000, 0]],
         'coverage-defuse': [[0, 0], [100, 100], [200, 100], [100, 0]],
+        'coverage-mcdc': [[25, 4000, 500], [17, 4000, 500], [25, 2000, 500], [25, 4000, 2000]],
     };
     const presets = PRESETS.filter((preset) => preset.module === 'coverage');
     assert.deepEqual(presets.map((preset) => preset.preset), Object.keys(solutions));
@@ -109,6 +110,10 @@ test('every coverage exercise that comes with the plugin can be solved', () => {
         assert.deepEqual(result.missing, [], preset.preset);
         assert.equal(result.fraction, 1, preset.preset);
     }
+    // Two tests that flip all three conditions at once do NOT satisfy MC/DC for all conditions.
+    const mcdc = PRESETS.find((preset) => preset.preset === 'coverage-mcdc');
+    const weak = grade(mcdc, {tests: [{'in': [25, 4000, 500]}, {'in': [17, 2000, 2000]}]});
+    assert.ok(weak.fraction < 1);
 });
 
 test('the mark is the share of what is needed', () => {

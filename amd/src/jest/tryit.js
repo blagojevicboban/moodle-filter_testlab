@@ -59,14 +59,15 @@ export const parseHeaders = (text) => {
  * answer is kept for the requests after it as {{token}}.
  *
  * @param {Object[]} requests method, url, headers, body (text)
+ * @param {string} [env] optional environment name
  * @returns {string}
  */
-export const tryScript = (requests) => [
+export const tryScript = (requests, env = '') => [
     "import model from '../src/service';",
     "import {createClient} from 'testlab/api';",
     `const requests = ${JSON.stringify(requests)};`,
     "test('try', async() => {",
-    '    const client = createClient(model);',
+    env ? `    const client = createClient(model, {env: ${JSON.stringify(env)}});` : '    const client = createClient(model);',
     '    for (const request of requests) {',
     '        try {',
     '            let body = request.body.trim() === \'\' ? undefined : request.body;',
@@ -91,14 +92,51 @@ export const tryScript = (requests) => [
 ].join('\n');
 
 /**
+ * Convert a session of tried API requests into a Jest test snippet.
+ *
+ * @param {Object[]} requests
+ * @param {string} [env]
+ * @returns {string}
+ */
+export const apiTestCode = (requests, env = '') => {
+    const lines = [
+        "import model from '../src/service';",
+        "import {createClient} from 'testlab/api';",
+        '',
+        "test('recorded api session', async() => {",
+        env ? `    const client = createClient(model, {env: ${JSON.stringify(env)}});` : '    const client = createClient(model);',
+    ];
+    requests.forEach((req, idx) => {
+        const opts = {};
+        if (req.headers && Object.keys(req.headers).length) {
+            opts.headers = req.headers;
+        }
+        let body;
+        if (req.body && req.body.trim() !== '') {
+            try {
+                body = JSON.parse(req.body);
+            } catch (e) {
+                body = req.body;
+            }
+        }
+        const payload = {method: req.method, url: req.url, ...opts, ...(body !== undefined ? {body} : {})};
+        lines.push(`    const res${idx + 1} = await client.request(${JSON.stringify(payload)});`);
+        lines.push(`    expect(res${idx + 1}.status).toBeDefined();`);
+    });
+    lines.push('});', '');
+    return lines.join('\n');
+};
+
+/**
  * Make the form of the root work.
  *
  * @param {HTMLElement} root the workspace
  * @param {Object} config the scenario
  * @param {Object} sandbox
  * @param {Function} files returns the files of the student
+ * @param {Function} [onInsert] inserts generated test code into the editor
  */
-export const mountTry = (root, config, sandbox, files) => {
+export const mountTry = (root, config, sandbox, files, onInsert) => {
     const form = root.querySelector('[data-region="try"]');
     if (!form) {
         return;
@@ -116,6 +154,7 @@ export const mountTry = (root, config, sandbox, files) => {
     const show = async(entries) => {
         const {html, js} = await Templates.renderForPromise('filter_testlab/tryresult', {
             empty: entries.length === 0,
+            caninsert: Boolean(onInsert) && entries.length > 0,
             entries: entries.map((entry, i) => Object.assign({open: i === entries.length - 1}, entry)),
         });
         await Templates.replaceNodeContents(transcript, html, js);
@@ -159,7 +198,8 @@ export const mountTry = (root, config, sandbox, files) => {
             Object.keys(merged).filter((path) => path.startsWith('tests/')).forEach((path) => {
                 delete merged[path];
             });
-            merged[TRY_FILE] = tryScript(sent);
+            const env = field('env') ? field('env').value.trim() : '';
+            merged[TRY_FILE] = tryScript(sent, env);
             const report = await sandbox.run(merged, (config.meta && config.meta.seed) || 0,
                 (config.constraints || {}).timeoutMs || 2000);
             const lines = report.logs || [];
@@ -182,10 +222,14 @@ export const mountTry = (root, config, sandbox, files) => {
         if (!button) {
             return;
         }
-        if (button.getAttribute('data-action') === 'clear') {
+        const action = button.getAttribute('data-action');
+        if (action === 'clear') {
             sent.length = 0;
             show([]);
-        } else {
+        } else if (action === 'insertapi' && onInsert && sent.length) {
+            const env = field('env') ? field('env').value.trim() : '';
+            onInsert(apiTestCode(sent, env));
+        } else if (action === 'send') {
             send();
         }
     });

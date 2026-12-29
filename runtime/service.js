@@ -712,7 +712,7 @@
             var split = url.split('#')[0].split('?');
             var query = Object.assign(parseQuery(split[1]), interpolate(request.query || {}, client.vars));
             var headers = {};
-            var given = Object.assign({}, defaults, interpolate(request.headers || {}, client.vars));
+            var given = interpolate(Object.assign({}, defaults, request.headers || {}), client.vars);
             Object.keys(given).forEach(function(name) {
                 if (FORBIDDEN_HEADERS.indexOf(name) < 0) {
                     headers[name.toLowerCase()] = String(given[name]);

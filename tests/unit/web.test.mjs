@@ -190,7 +190,7 @@ import {grade} from './harness.mjs';
 
 test('the presets of the module are valid and their starting tests do not get the full mark', () => {
     const presets = PRESETS.filter((p) => p.module === 'web');
-    assert.deepEqual(presets.map((p) => p.preset), ['web-login', 'web-todo', 'web-wait']);
+    assert.deepEqual(presets.map((p) => p.preset), ['web-login', 'web-todo', 'web-wait', 'web-auth', 'web-nav']);
     for (const preset of presets) {
         assert.deepEqual(parseConfig(JSON.stringify(preset)).errors, [], preset.preset);
         const result = grade('web_test', preset, {});
@@ -322,6 +322,47 @@ test('not saved yet', async() => {
 });
 `);
     assert.deepEqual([result.reason, result.fraction >= 5 / 6], ['', true]);
+});
+
+test('the auth and nav web presets kill their mutants', () => {
+    const auth = solve('web-auth', `${HEAD}
+test('guard, validation, reload persistence and logout', async() => {
+    const page = launch(app);
+    await page.goto('/account');
+    await expect(page).toHaveURL('/login');
+    await page.getByRole('button', {name: 'Sign in'}).click();
+    await expect(page.getByRole('alert')).toHaveText('Username required');
+    await page.getByLabel('Username').fill('milan');
+    await page.getByLabel('Password').fill('wrong');
+    await page.getByRole('button', {name: 'Sign in'}).click();
+    await expect(page.getByRole('alert')).toHaveText('Invalid credentials');
+    await page.getByLabel('Password').fill('pass123');
+    await page.getByRole('button', {name: 'Sign in'}).click();
+    await expect(page).toHaveURL('/account');
+    await page.reload();
+    await expect(page).toHaveURL('/account');
+    await page.getByRole('button', {name: 'Log out'}).click();
+    await expect(page).toHaveURL('/login');
+    await page.goto('/account');
+    await expect(page).toHaveURL('/login');
+});
+`);
+    assert.deepEqual([auth.reason, auth.fraction, auth.killed], ['', 1, 5]);
+
+    const nav = solve('web-nav', `${HEAD}
+test('navigation, route params, back and 404', async() => {
+    const page = launch(app);
+    await page.getByRole('link', {name: 'Keyboard'}).click();
+    await expect(page.getByTestId('price')).toHaveText('4500 RSD');
+    await page.getByRole('button', {name: 'Back'}).click();
+    await expect(page).toHaveURL('/');
+    await page.getByRole('link', {name: 'Mouse'}).click();
+    await expect(page).toHaveURL('/products/2');
+    await page.goto('/products/99');
+    await expect(page.getByRole('heading')).toHaveText('Product not found');
+});
+`);
+    assert.deepEqual([nav.reason, nav.fraction, nav.killed], ['', 1, 4]);
 });
 
 // The panel that drives the page is an AMD module (it imports Moodle's core): its pure part is taken out of the source.

@@ -33,6 +33,7 @@ import {sections, MODULE_RELEASE} from './describe';
 import {mount} from './jest/widget';
 import {mount as mountDesign} from './design/widget';
 import {mount as mountDocument} from './doc/widget';
+import {attach as attachClassLive} from './classlive';
 
 const component = 'filter_testlab';
 
@@ -114,43 +115,106 @@ const taskTexts = async(config, fallback) => {
 };
 
 /**
- * Mount a module that has its own screen, when the exercise belongs to one.
+ * Render one TestLab widget into a container with the given state and options.
  *
- * @param {HTMLElement} element
- * @param {Object|null} config
- * @returns {Promise<boolean>} True when the exercise was mounted.
+ * @param {HTMLElement} host
+ * @param {Object} config
+ * @param {Object} extra options (title, spec, canCheck, readOnly, state, onChange)
+ * @returns {Promise<boolean>}
  */
-const mountModule = async(element, config) => {
-    if (!config) {
-        return false;
-    }
+const renderWidget = async(host, config, extra) => {
+    const state = extra.state || {};
     if (config.module === 'design' || config.module === 'coverage') {
-        await mountDesign(element, config, await taskTexts(config, `module_${config.module}`));
+        await mountDesign(host, config, {...extra, answer: state});
         return true;
     }
     if (config.module === 'document') {
-        await mountDocument(element, config, await taskTexts(config, 'module_document'));
+        await mountDocument(host, config, {...extra, answer: state});
         return true;
     }
     if (['jest', 'api', 'web', 'load'].includes(config.module)) {
-        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
-        const title = (config.meta && config.meta.title)
-            || await getString(presetKey || `module_${config.module}`, component);
-        await mount(element, config, {title});
+        await mount(host, config, {title: extra.title, readOnly: extra.readOnly, files: state, onChange: extra.onChange});
         return true;
     }
     return false;
 };
 
 /**
+ * Mount a module that has its own screen, when the exercise belongs to one.
+ *
+ * @param {HTMLElement} element
+ * @param {Object|null} config
+ * @param {Object|null} work classlive settings from text_filter
+ * @returns {Promise<boolean>} True when the exercise was mounted.
+ */
+const mountModule = async(element, config, work) => {
+    if (!config) {
+        return false;
+    }
+    const readOnly = element.getAttribute('data-readonly') === '1';
+    let base;
+    if (config.module === 'design' || config.module === 'coverage') {
+        base = await taskTexts(config, `module_${config.module}`);
+    } else if (config.module === 'document') {
+        base = await taskTexts(config, 'module_document');
+    } else if (['jest', 'api', 'web', 'load'].includes(config.module)) {
+        const presetKey = config.preset && presetById(config.preset) ? presetStringKey(config.preset) : null;
+        const title = (config.meta && config.meta.title)
+            || await getString(presetKey || `module_${config.module}`, component);
+        base = {title};
+    } else {
+        return false;
+    }
+    const workspace = document.createElement('div');
+    element.textContent = '';
+    element.appendChild(workspace);
+    let currentState = {};
+    const listeners = [];
+    const onChange = (value) => {
+        currentState = value || {};
+        listeners.forEach((fn) => fn());
+    };
+    const parseState = (json) => {
+        try {
+            const parsed = JSON.parse(json);
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+            return {};
+        }
+    };
+    await renderWidget(workspace, config, {...base, readOnly, state: currentState, onChange});
+    if (work && work.contextid) {
+        const adapter = {
+            root: workspace,
+            editable: !readOnly,
+            original: JSON.stringify(config),
+            getState: () => JSON.stringify(currentState),
+            setState: (json) => {
+                currentState = parseState(json);
+                renderWidget(workspace, config, {...base, readOnly, state: currentState, onChange})
+                    .catch(Notification.exception);
+            },
+            onChange: (fn) => listeners.push(fn),
+            mount: (host, json) => {
+                renderWidget(host, config, {...base, readOnly: true, canCheck: false, state: parseState(json)})
+                    .catch(Notification.exception);
+            },
+        };
+        await attachClassLive({adapter, work});
+    }
+    return true;
+};
+
+/**
  * Show one embedded exercise.
  *
  * @param {HTMLElement} element
+ * @param {Object|null} work
  */
-const show = async(element) => {
+const show = async(element, work) => {
     element.setAttribute('data-testlab-ready', '1');
     const {config, errors} = readEmbed(element);
-    if (await mountModule(element, config)) {
+    if (await mountModule(element, config, work)) {
         return;
     }
     const data = config ? await context(config) : {
@@ -163,10 +227,12 @@ const show = async(element) => {
 
 /**
  * Show every embedded exercise of the page that is not shown yet.
+ *
+ * @param {Object|null} [work] classlive settings from text_filter
  */
-export const init = () => {
+export const init = (work = null) => {
     document.querySelectorAll('[data-testlab]:not([data-testlab-ready])').forEach((element) => {
-        show(element).catch((error) => {
+        show(element, work).catch((error) => {
             element.removeAttribute('data-testlab-ready');
             Notification.exception(error);
         });

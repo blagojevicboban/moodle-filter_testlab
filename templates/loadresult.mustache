@@ -29,6 +29,7 @@
     * latency, rate - label, points (of a polyline), max
     * timeline - t, users, throughput, errors, p95, busy, queued
     * code - the plan as the code of a test
+    * caninsert - whether the plan code can be inserted into the editor
 
     Example context (json):
     {
@@ -37,7 +38,8 @@
         "latency": {"label": "95th percentile by second", "points": "0,90 150,40 300,10", "max": "120 ms"},
         "rate": {"label": "Responses by second", "points": "0,90 150,40 300,10", "max": "50 /s"},
         "timeline": [{"t": 1, "users": 5, "throughput": 5, "errors": 0, "p95": 30, "busy": 1, "queued": 0}],
-        "code": "const result = simulate(system, {});"
+        "code": "const result = simulate(system, {});",
+        "caninsert": true
     }
 }}
 {{#error}}
@@ -107,4 +109,7 @@
 </details>
 <p class="small mb-1">{{#str}}load_code, filter_testlab{{/str}}</p>
 <pre class="filter-testlab-body">{{code}}</pre>
+{{#caninsert}}
+<button type="button" class="btn btn-secondary btn-sm mt-1" data-action="insertload">{{#str}}insert_test, filter_testlab{{/str}}</button>
+{{/caninsert}}
 {{/error}}

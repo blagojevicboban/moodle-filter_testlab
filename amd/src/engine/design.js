@@ -25,7 +25,7 @@
 
 import {parse, run} from './tl';
 import {analyse as mutate} from './mutate';
-import {analyse as cover, CRITERIA} from './coverage';
+import {analyse as cover, CRITERIA, mcdcHits} from './coverage';
 import {parseBool, evalBool} from './bool';
 
 /** Most test cases, rules or rows of a response that are read. */
@@ -120,9 +120,11 @@ const gradeCoverage = (config, response) => {
     const {program, items} = cover(parse(config.program).program);
     const tests = checkTests(config, null, response.tests, maxTests || MAX_ROWS);
     const hits = new Set();
+    const evals = [];
     tests.filter((test) => test.status === 'ok').forEach((test) => {
-        test.actual = run(program, test.args, hits);
+        test.actual = run(program, test.args, hits, evals);
     });
+    mcdcHits(items.mcdc, evals).forEach((key) => hits.add(key));
     const count = (name) => items[name].filter((item) => hits.has(item.key)).length;
     const total = items[criterion].length;
     const covered = count(criterion);

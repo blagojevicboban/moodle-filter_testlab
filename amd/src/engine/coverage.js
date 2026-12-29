@@ -24,7 +24,7 @@
  */
 
 /** The criteria, from the weakest. */
-export const CRITERIA = ['statements', 'branches', 'conditions', 'paths', 'defuse'];
+export const CRITERIA = ['statements', 'branches', 'conditions', 'mcdc', 'paths', 'defuse'];
 
 /** Most paths of a program for which path coverage can be measured. */
 export const MAX_PATHS = 64;
@@ -80,18 +80,18 @@ export const instrument = (program) => {
     const conditions = [];
 
     // The operands of and, or and not are conditions of their own; a number can never be both true and false.
-    const mark = (node) => {
+    const mark = (node, s) => {
         if (node.t === 'bin' && (node.op === '&&' || node.op === '||')) {
-            return {...node, left: mark(node.left), right: mark(node.right)};
+            return {...node, left: mark(node.left, s), right: mark(node.right, s)};
         }
         if (node.t === 'not') {
-            return {...node, of: mark(node.of)};
+            return {...node, of: mark(node.of, s)};
         }
         if (node.t === 'num') {
             return node;
         }
         const c = conditions.length;
-        conditions.push({c, line: node.line, text: unparse(node)});
+        conditions.push({c, s, line: node.line, text: unparse(node)});
         return {...node, c};
     };
 
@@ -102,7 +102,7 @@ export const instrument = (program) => {
             return {...node, s};
         }
         decisions.push({s, line: node.line});
-        const cond = mark(node.cond);
+        const cond = mark(node.cond, s);
         if (node.t === 'while') {
             return {...node, s, cond, body: block(node.body, fn)};
         }
@@ -243,6 +243,50 @@ const pairsOf = (program) => {
 };
 
 /**
+ * Whether two evaluations of the same decision form a short-circuit MC/DC independence pair for condition c.
+ *
+ * @param {Object} a
+ * @param {Object} b
+ * @param {number} c
+ * @returns {boolean}
+ */
+const isMcdcPair = (a, b, c) => {
+    if (a.out === b.out || !(c in a.conds) || !(c in b.conds) || a.conds[c] === b.conds[c]) {
+        return false;
+    }
+    return Object.keys(a.conds).every((k) => Number(k) === c || !(k in b.conds) || a.conds[k] === b.conds[k]);
+};
+
+/**
+ * Keys of MC/DC items satisfied by the recorded decision evaluations.
+ *
+ * @param {Array<Object>} items from analyse().items.mcdc
+ * @param {Array<Object>} evals recorded by tl.run()
+ * @returns {string[]}
+ */
+export const mcdcHits = (items, evals) => {
+    const byDecision = new Map();
+    (evals || []).forEach((ev) => {
+        const list = byDecision.get(ev.s) || [];
+        list.push(ev);
+        byDecision.set(ev.s, list);
+    });
+    const covered = [];
+    items.forEach(({key, c, s}) => {
+        const list = byDecision.get(s) || [];
+        for (let i = 0; i < list.length; i++) {
+            for (let j = i + 1; j < list.length; j++) {
+                if (isMcdcPair(list[i], list[j], c)) {
+                    covered.push(key);
+                    return;
+                }
+            }
+        }
+    });
+    return covered;
+};
+
+/**
  * Everything of a program that each criterion asks to cover.
  *
  * @param {Array<Object>} program from tl.parse()
@@ -261,6 +305,7 @@ export const analyse = (program) => {
             statements: marked.statements.map(({s, line}) => ({key: `s${s}`, line})),
             branches: both(marked.decisions, 's', 'b'),
             conditions: both(marked.conditions, 'c', 'k'),
+            mcdc: marked.conditions.map(({c, s, line, text}) => ({key: `m${c}`, c, s, line, text})),
             paths: paths && paths.map(({key, steps}) => ({key: `p${key}`, steps})),
             defuse: pairsOf(program).map(({name, def, use}) => ({key: `d${name}:${def}:${use}`, name, def, use})),
         },

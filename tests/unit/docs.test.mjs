@@ -44,6 +44,24 @@ test('every document exercise that comes with the plugin has a full solution, an
         assert.equal(grade(preset, SOLUTIONS[preset.preset]).fraction, 1, preset.preset);
         assert.equal(grade(preset, {}).fraction, 0, preset.preset);
     });
+    assert.equal(grade(presetById('doc-testcase'), {
+        title: 'Prijava sa pogrešnom lozinkom',
+        precondition: 'Korisnički nalog postoji i korisnik je odjavljen',
+        steps: 'Otvori stranicu za prijavu | Prikazuje se forma za prijavu\n'
+            + 'Unesi korisničko ime i pogrešnu lozinku | Polja su popunjena\n'
+            + 'Pritisni Prijavi se | Prikazuje se poruka o grešci',
+        data: 'korisnik ana i pogrešna lozinka',
+    }).fraction, 1, 'doc-testcase Serbian Latin');
+    assert.equal(grade(presetById('doc-bugreport'), {
+        title: 'Dostava se naplaćuje za porudžbinu od tačno 5000',
+        steps: 'Dodaj proizvode za 5000 u korpu | Zbir je 5000\n'
+            + 'Otvori korpu | Prikazuje se stavka dostave\n'
+            + 'Proveri cenu dostave | Prikazuje 300 za porudžbinu od 5000',
+        expected: 'Dostava je besplatna za porudžbinu od 5000 ili više',
+        actual: 'Naplaćuje se 300 za porudžbinu od tačno 5000',
+        type: '0',
+        severity: '1',
+    }).fraction, 1, 'doc-bugreport Serbian Latin');
 });
 
 test('what is wrong with a text', () => {

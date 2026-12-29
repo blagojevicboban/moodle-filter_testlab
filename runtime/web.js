@@ -1390,8 +1390,68 @@
         page.content = function() {
             return Promise.resolve(dump(snapshot(), 400));
         };
+        var escHtml = function(text) {
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        };
+        var VOID_TAGS = {input: 1, br: 1, hr: 1, img: 1};
+        var SAFE_ATTRS = {id: 1, 'class': 1, name: 1, type: 1, placeholder: 1, 'for': 1, role: 1, title: 1, alt: 1,
+            href: 1, disabled: 1, readonly: 1, checked: 1, selected: 1};
+        var renderNode = function(node, limit) {
+            if (!node || limit.n <= 0) {
+                return '';
+            }
+            if (node.text !== undefined) {
+                limit.n--;
+                return escHtml(node.text);
+            }
+            if (node.visible === false || (node.props && node.props.hidden)) {
+                return '';
+            }
+            limit.n--;
+            var tag = String(node.tag || 'div').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'div';
+            var attrs = [];
+            var p = node.props || {};
+            Object.keys(p).forEach(function(k) {
+                if (!SAFE_ATTRS[k] && k.indexOf('aria-') !== 0 && k !== 'data-testid') {
+                    return;
+                }
+                var v = p[k];
+                if (v === undefined || v === null || v === false || typeof v === 'function') {
+                    return;
+                }
+                if (v === true) {
+                    attrs.push(' ' + k);
+                } else {
+                    attrs.push(' ' + k + '="' + escHtml(v) + '"');
+                }
+            });
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+                var val = valueOf(node);
+                if (tag === 'input' && (p.type === 'checkbox' || p.type === 'radio')) {
+                    if (val && !p.checked) {
+                        attrs.push(' checked');
+                    }
+                } else if (tag === 'input' && val !== '' && val !== undefined && val !== null) {
+                    attrs.push(' value="' + escHtml(val) + '"');
+                }
+            }
+            var open = '<' + tag + attrs.join('') + '>';
+            if (VOID_TAGS[tag]) {
+                return open;
+            }
+            var inner = tag === 'textarea' ? escHtml(valueOf(node)) : (node.kids || []).map(function(kid) {
+                return renderNode(kid, limit);
+            }).join('');
+            return open + inner + '</' + tag + '>';
+        };
+        var renderHtml = function(snap) {
+            return renderNode(snap.root, {n: 200});
+        };
         page.snapshot = function() {
             return dump(snapshot(), 400);
+        };
+        page.html = function() {
+            return renderHtml(snapshot());
         };
         page.waitForTimeout = function(ms) {
             advanceTo(now + Math.max(0, Number(ms) || 0));

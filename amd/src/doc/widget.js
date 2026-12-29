@@ -26,6 +26,7 @@ import Notification from 'core/notification';
 import {getStrings} from 'core/str';
 import {grade} from '../engine/docs';
 import {docContext, STRINGS} from './results';
+import {localizeDocConfig} from '../presetlabels';
 
 /** Strings the workspace writes itself. */
 const LOCAL = ['doc_choose', 'doc_stepshint'];
@@ -85,6 +86,7 @@ const formContext = (config, options, str, id) => ({
  * @param {Function} [options.onChange] called with the answer after every edit
  */
 export const mount = async(element, config, options = {}) => {
+    config = await localizeDocConfig(config);
     const str = await loadStrings();
     const {html, js} = await Templates.renderForPromise('filter_testlab/document',
         formContext(config, options, str, `testlab-document-${++counter}`));

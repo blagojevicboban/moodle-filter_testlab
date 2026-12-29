@@ -215,6 +215,44 @@ test('every unit testing exercise that comes with the plugin can be solved', () 
                 expect(place({user: 'cy', items: ten.concat('ink')})).toBe(false);
                 expect(warn).toHaveBeenCalledWith('Too many items for cy');
             });`},
+        'jest-tdd': {'tests/coupon.test.js': `
+            import {applyCoupon} from '../src/coupon';
+            test('SAVE10 gives 10 percent off', () => expect(applyCoupon(1000, 'SAVE10')).toBe(900));
+            test('SAVE20 applies from 2000 up', () => {
+                expect(applyCoupon(1999, 'SAVE20')).toBe(1999);
+                expect(applyCoupon(2000, 'SAVE20')).toBe(1600);
+            });
+            test('errors on negative total or unknown coupon', () => {
+                expect(() => applyCoupon(-1, 'SAVE10')).toThrow('Invalid total');
+                expect(() => applyCoupon(500, 'NOPE')).toThrow('Unknown coupon');
+            });`},
+        'jest-param': {'tests/calc.test.js': `
+            import {compute, getHistory, clearHistory} from '../src/calc';
+            beforeEach(() => clearHistory());
+            test.each([['add', 2, 3, 5], ['sub', 10, 4, 6], ['mul', 3, 4, 12], ['div', 8, 2, 4]])(
+                '%s', (op, a, b, out) => expect(compute(op, a, b)).toBe(out));
+            test('records history and throws on bad input', () => {
+                compute('add', 1, 2);
+                expect(getHistory()).toEqual([3]);
+                expect(() => compute('div', 5, 0)).toThrow('Division by zero');
+                expect(() => compute('pow', 2, 3)).toThrow('Unknown op');
+            });`},
+        'jest-doubles': {'tests/account.test.js': `
+            import {BankAccount} from '../src/account';
+            test('deposit and withdraw log and check limits', () => {
+                const logger = {log: jest.fn()};
+                const rates = {rate: () => 2};
+                const acc = new BankAccount(100, logger, rates);
+                expect(acc.deposit(50)).toBe(150);
+                expect(logger.log).toHaveBeenCalledWith('deposit:50');
+                expect(acc.withdraw(150)).toBe(0);
+                expect(logger.log).toHaveBeenCalledWith('withdraw:150');
+                expect(() => acc.withdraw(1)).toThrow('Insufficient funds');
+            });
+            test('balanceIn uses stubbed exchange rate', () => {
+                const acc = new BankAccount(100, {log: () => {}}, {rate: () => 117});
+                expect(acc.balanceIn('RSD')).toBe(11700);
+            });`},
     };
     const jest = PRESETS.filter((preset) => preset.module === 'jest');
     assert.deepEqual(jest.map((preset) => preset.preset), Object.keys(solutions));

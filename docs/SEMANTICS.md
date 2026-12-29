@@ -576,5 +576,5 @@ are graded on the server without a runner. The browser gets the form without `an
 
 ### 13.5 Not done
 
-Fields that are lists of rows, a cause-effect check between fields (the severity that follows from the text), spelling, the
-translation of labels and options of the ready exercises (they are in English in the scenario), saving a document as a file.
+Fields that are lists of rows, a cause-effect check between fields (the severity that follows from the text), spelling,
+saving a document as a file.

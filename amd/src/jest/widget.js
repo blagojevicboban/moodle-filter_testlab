@@ -30,6 +30,7 @@ import {Sandbox} from './sandbox';
 import {mountTry} from './tryit';
 import {mountWebTry} from './webtry';
 import {mountLoadTry} from './loadtry';
+import {downloadHtmlReport} from './exportreport';
 import {resultsContext, STRINGS} from './results';
 
 /** Pause after the last edit before watch mode runs again. */
@@ -136,13 +137,13 @@ export const mount = async(element, config, options = {}) => {
     const root = element.querySelector('.filter-testlab-jest');
     initTabs(root);
     const results = root.querySelector('[data-region="results"]');
-    const buttons = [...root.querySelectorAll('[data-action]')];
+    const toolbar = root.querySelector('.filter-testlab-toolbar');
+    const buttons = toolbar ? [...toolbar.querySelectorAll('[data-action]')] : [];
+    const exportBtn = toolbar ? toolbar.querySelector('[data-action="exportreport"]') : null;
     const watch = root.querySelector('[data-region="watch"]');
     const sandbox = new Sandbox(root);
-    mountTry(root, config, sandbox, () => files());
-    mountWebTry(root, config, sandbox, () => files());
-    mountLoadTry(root, config, sandbox, () => files());
     const editors = new Map();
+    let lastOutcome = null;
     let timer = null;
     let running = false;
     let again = null;
@@ -153,7 +154,7 @@ export const mount = async(element, config, options = {}) => {
         running = busy;
         root.setAttribute('aria-busy', String(busy));
         buttons.forEach((button) => {
-            button.disabled = busy;
+            button.disabled = busy || (button === exportBtn && !lastOutcome);
         });
     };
 
@@ -165,6 +166,7 @@ export const mount = async(element, config, options = {}) => {
         setBusy(true);
         try {
             const outcome = await sandbox.test(config, files(), check);
+            lastOutcome = outcome;
             const view = await Templates.renderForPromise('filter_testlab/results',
                 resultsContext(outcome, await loadStrings()));
             await Templates.replaceNodeContents(results, view.html, view.js);
@@ -189,6 +191,22 @@ export const mount = async(element, config, options = {}) => {
         }
     };
 
+    const insertIntoEditor = (snippet) => {
+        const entry = [...editors.entries()][0];
+        if (!entry) {
+            return;
+        }
+        const [, editor] = entry;
+        const current = editor.getValue();
+        const sep = current.trim() === '' ? '' : '\n\n';
+        editor.setValue(`${current.trimEnd()}${sep}${snippet}`);
+        changed();
+    };
+
+    mountTry(root, config, sandbox, () => files(), insertIntoEditor);
+    mountWebTry(root, config, sandbox, () => files(), insertIntoEditor);
+    mountLoadTry(root, config, sandbox, () => files(), insertIntoEditor);
+
     root.querySelectorAll('textarea[data-path]').forEach((area) => {
         const path = area.getAttribute('data-path');
         const editor = createEditor(area, {label: path, onChange: changed});
@@ -197,18 +215,28 @@ export const mount = async(element, config, options = {}) => {
         }
     });
 
-    root.addEventListener('click', (e) => {
-        const button = e.target.closest('[data-action]');
-        if (!button) {
-            return;
-        }
-        const action = button.getAttribute('data-action');
-        if (action === 'reset') {
-            editors.forEach((editor, path) => editor.setValue(config.files[path]));
-            results.textContent = '';
-            changed();
-        } else {
-            run(action === 'check');
-        }
-    });
+    if (toolbar) {
+        toolbar.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-action]');
+            if (!button) {
+                return;
+            }
+            const action = button.getAttribute('data-action');
+            if (action === 'reset') {
+                editors.forEach((editor, path) => editor.setValue(config.files[path]));
+                results.textContent = '';
+                lastOutcome = null;
+                if (exportBtn) {
+                    exportBtn.disabled = true;
+                }
+                changed();
+            } else if (action === 'exportreport') {
+                if (lastOutcome) {
+                    downloadHtmlReport(options.title || config.preset || 'TestLab', lastOutcome);
+                }
+            } else {
+                run(action === 'check');
+            }
+        });
+    }
 };

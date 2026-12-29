@@ -126,7 +126,8 @@ export const tryScript = (steps) => [
     "test('try', async() => {",
     '    const page = launch(app);',
     '    page.setDefaultTimeout(1000);',
-    '    const log = (error) => console.log(JSON.stringify({error, url: page.url(), snapshot: page.snapshot()}));',
+    '    const log = (error) => console.log(JSON.stringify(',
+    '        {error, url: page.url(), snapshot: page.snapshot(), html: page.html()}));',
     "    log('');",
     ...steps.map((step) => [
         '    try {',
@@ -147,16 +148,39 @@ export const tryScript = (steps) => [
  * @param {Object} config the scenario
  * @param {Object} sandbox
  * @param {Function} files returns the files of the student
+ * @param {Function} [onInsert] inserts generated test code into the editor
  */
-export const mountWebTry = (root, config, sandbox, files) => {
+export const mountWebTry = (root, config, sandbox, files, onInsert) => {
     const panel = root.querySelector('[data-region="webtry"]');
     if (!panel) {
         return;
     }
     const field = (name) => panel.querySelector(`[data-field="${name}"]`);
     const out = panel.querySelector('[data-region="webresult"]');
+    const locbadge = panel.querySelector('[data-region="locbadge"]');
     const steps = [];
     let busy = false;
+
+    const updateLocHint = async() => {
+        if (!locbadge) {
+            return;
+        }
+        const kind = field('kind').value;
+        let level = 'medium';
+        if (['role', 'label', 'testid'].includes(kind)) {
+            level = 'stable';
+        } else if (kind === 'css') {
+            level = 'fragile';
+        }
+        locbadge.textContent = await getString(`web_loc_${level}`, 'filter_testlab');
+        locbadge.className = `filter-testlab-locbadge filter-testlab-loc-${level} small`;
+    };
+    if (field('kind')) {
+        field('kind').addEventListener('change', () => {
+            updateLocHint().catch(Notification.exception);
+        });
+        updateLocHint().catch(Notification.exception);
+    }
 
     const draw = async(lines) => {
         const entries = [{n: 0, text: await getString('web_start', 'filter_testlab'), ok: true}].concat(
@@ -168,6 +192,17 @@ export const mountWebTry = (root, config, sandbox, files) => {
                 entry.error = line.error;
                 entry.url = line.url;
                 entry.snapshot = line.snapshot;
+                entry.previewhtml = line.html
+                    ? '<!doctype html><html><head><meta charset="utf-8"><style>'
+                        + 'body{font-family:system-ui,sans-serif;font-size:13px;margin:8px;color:#1f2937}'
+                        + 'h1,h2{margin:0 0 8px;font-size:16px}label{display:block;margin-top:6px;font-weight:600}'
+                        + 'input,select,textarea{margin:2px 0 6px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px}'
+                        + 'button{margin:6px 4px 0 0;padding:4px 10px;border:1px solid #94a3b8;'
+                        + 'border-radius:4px;background:#f8fafc}'
+                        + '[role="alert"]{color:#b91c1c;background:#fef2f2;padding:4px 8px;border-radius:4px}'
+                        + '[role="status"]{color:#065f46;background:#ecfdf5;padding:4px 8px;border-radius:4px}'
+                        + `</style></head><body>${line.html}</body></html>`
+                    : '';
             }
             entry.open = i === entries.length - 1;
         });
@@ -175,6 +210,7 @@ export const mountWebTry = (root, config, sandbox, files) => {
             entries,
             code: steps.length ? testCode(steps) : '',
             hascode: steps.length > 0,
+            caninsert: Boolean(onInsert) && steps.length > 0,
         });
         await Templates.replaceNodeContents(out, html, js);
     };
@@ -240,6 +276,8 @@ export const mountWebTry = (root, config, sandbox, files) => {
             replay();
         } else if (action === 'addstep') {
             add();
+        } else if (action === 'insertweb' && onInsert && steps.length) {
+            onInsert(testCode(steps));
         }
     });
     panel.addEventListener('keydown', (e) => {

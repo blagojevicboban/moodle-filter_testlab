@@ -12,7 +12,8 @@ never shows the name of a tool. Below you find which exercise covers which topic
    `<div class="testlab-embed" data-testlab="1" data-preset="jest-cart"></div>`).
 2. For a graded task add a question of the type *TestLab* to a quiz, pick the check (table below) and paste the scenario.
    Press *Check the question* to see what is wrong before you save.
-3. During class open *Class* on the exercise to see what each student did, or *Broadcast live* to let them follow you.
+3. During class open *Class* on an embedded exercise to see what each student did, or *Broadcast live* to let them follow
+   you; for graded assignments with rubrics, enable `assignsubmission_testlab` in a Moodle Assignment.
 4. Exercises whose result is a document (`doc-*`) have a form; the mark is the share of the right fields.
 
 ## Topics, exercises and checks
@@ -60,7 +61,9 @@ installation, the configuration file and the command line in class, and use the 
   on the CodeLab runner; without a runner the question works as a practice exercise without a mark, and the form says so.
 - Everything is deterministic: virtual time, a seeded random generator (`xorshift32`), whole numbers only in TL.
 - `skip` and `only` are not allowed in graded suites, and a test without a check (`expect`) does not count.
-- Students' copies are kept for the number of days in the filter settings (365 by default) and deleted by a task.
+- Students' copies of embedded exercises in `filter_testlab` are saved on the server for the number of days in the filter
+  settings (365 by default) and deleted by a scheduled task; use a Quiz (`qtype_testlab`) or an Assignment
+  (`assignsubmission_testlab`) for graded submissions.
 - A phone works: touch and the keyboard are both supported.
 
 ## Out of scope

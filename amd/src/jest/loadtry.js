@@ -176,8 +176,9 @@ export const resultContext = (result, plan, labels) => {
  * @param {Object} config the scenario
  * @param {Object} sandbox
  * @param {Function} files returns the files of the student
+ * @param {Function} [onInsert] inserts generated test code into the editor
  */
-export const mountLoadTry = (root, config, sandbox, files) => {
+export const mountLoadTry = (root, config, sandbox, files, onInsert) => {
     const panel = root.querySelector('[data-region="loadtry"]');
     if (!panel) {
         return;
@@ -191,6 +192,7 @@ export const mountLoadTry = (root, config, sandbox, files) => {
         return result;
     };
     let busy = false;
+    let lastPlan = null;
 
     const message = async(text) => {
         const {html, js} = await Templates.renderForPromise('filter_testlab/loadresult', {error: text});
@@ -234,8 +236,9 @@ export const mountLoadTry = (root, config, sandbox, files) => {
                         labels[name] = strings[i];
                     });
                     answer.result.timeline = timelineOf(answer.result.timeline);
+                    lastPlan = plan;
                     const {html, js} = await Templates.renderForPromise('filter_testlab/loadresult',
-                        resultContext(answer.result, plan, labels));
+                        Object.assign(resultContext(answer.result, plan, labels), {caninsert: Boolean(onInsert)}));
                     await Templates.replaceNodeContents(out, html, js);
                 }
             }
@@ -249,6 +252,8 @@ export const mountLoadTry = (root, config, sandbox, files) => {
     panel.addEventListener('click', (e) => {
         if (e.target.closest('[data-action="loadrun"]')) {
             run();
+        } else if (e.target.closest('[data-action="insertload"]') && onInsert && lastPlan) {
+            onInsert(planCode(lastPlan));
         }
     });
     panel.addEventListener('keydown', (e) => {
