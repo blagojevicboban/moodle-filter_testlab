@@ -526,3 +526,26 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Native Moodle dark theme support (Bootstrap 5 data-bs-theme and dark themes). */
+[data-bs-theme="dark"] .filter-testlab-card,
+.theme-dark .filter-testlab-card {
+    color-scheme: dark;
+    background: #161b22;
+    border-color: #30363d;
+    color: #e6edf3;
+}
+
+[data-bs-theme="dark"] .filter-testlab-module,
+.theme-dark .filter-testlab-module,
+[data-bs-theme="dark"] .filter-testlab-rows dt,
+.theme-dark .filter-testlab-rows dt {
+    color: #9ca3af;
+}
+
+[data-bs-theme="dark"] .filter-testlab-code,
+.theme-dark .filter-testlab-code {
+    background: #0d1117;
+    border-color: #30363d;
+    color: #e6edf3;
+}
