@@ -207,15 +207,56 @@ const mountModule = async(element, config, work) => {
 };
 
 /**
+ * Mount the optional Lab Tutor character (local_labtutor) beside an interactive TestLab exercise.
+ *
+ * @param {HTMLElement} element
+ * @param {Object} config
+ * @param {?Object} tutor
+ */
+const addTutor = async(element, config, tutor) => {
+    if (!tutor || !config || element.closest('.que')) {
+        return;
+    }
+    const before = element.previousElementSibling;
+    const prev = before && /^(P|H[1-6]|DIV)$/.test(before.tagName) && !before.querySelector('[data-testlab]')
+        ? before.textContent.trim().slice(0, 1200) : '';
+    const task = [(config.meta && config.meta.title) || '', prev].filter(Boolean).join('\n').slice(0, 1500);
+    try {
+        const {mount: mountTutor} = await import('local_labtutor/avatar');
+        await mountTutor(element, {
+            contextid: tutor.contextid,
+            kind: 'testlab',
+            name: tutor.name,
+            ai: tutor.ai,
+            openquiz: tutor.openquiz || '',
+            speech: Boolean(tutor.speech),
+            speechlang: tutor.speechlang || '',
+            lang: () => config.module || 'Software Testing',
+            getTask: () => task,
+            getWork: () => element.textContent.replace(/\s+/g, ' ').trim().slice(0, 4000),
+            getProblem: () => {
+                const err = element.querySelector('.alert-danger, .text-danger, [role="alert"]');
+                return err ? err.textContent.trim().slice(0, 1000) : '';
+            },
+            getOutcome: () => (element.querySelector('.alert-danger, .text-danger') ? 'error' : ''),
+        });
+    } catch (e) {
+        // Optional companion plugin: without local_labtutor the exercise works as before.
+    }
+};
+
+/**
  * Show one embedded exercise.
  *
  * @param {HTMLElement} element
  * @param {Object|null} work
+ * @param {Object|null} tutor
  */
-const show = async(element, work) => {
+const show = async(element, work, tutor) => {
     element.setAttribute('data-testlab-ready', '1');
     const {config, errors} = readEmbed(element);
     if (await mountModule(element, config, work)) {
+        addTutor(element, config, tutor);
         return;
     }
     const data = config ? await context(config) : {
@@ -230,10 +271,11 @@ const show = async(element, work) => {
  * Show every embedded exercise of the page that is not shown yet.
  *
  * @param {Object|null} [work] classlive settings from text_filter
+ * @param {Object|null} [tutor] Lab Tutor config (local_labtutor), null when off
  */
-export const init = (work = null) => {
+export const init = (work = null, tutor = null) => {
     document.querySelectorAll('[data-testlab]:not([data-testlab-ready])').forEach((element) => {
-        show(element, work).catch((error) => {
+        show(element, work, tutor).catch((error) => {
             element.removeAttribute('data-testlab-ready');
             Notification.exception(error);
         });

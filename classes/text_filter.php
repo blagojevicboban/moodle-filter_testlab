@@ -51,7 +51,8 @@ class text_filter extends \core_filters\text_filter {
         self::$initialised ??= new \WeakMap();
         if (!isset(self::$initialised[$PAGE])) {
             self::$initialised[$PAGE] = true;
-            $PAGE->requires->js_call_amd('filter_testlab/viewer', 'init', [self::work_settings($PAGE->context)]);
+            $tutor = class_exists('\\local_labtutor\\local\\tutor') ? \local_labtutor\local\tutor::config($PAGE->context) : null;
+            $PAGE->requires->js_call_amd('filter_testlab/viewer', 'init', [self::work_settings($PAGE->context), $tutor]);
         }
         return $text;
     }
