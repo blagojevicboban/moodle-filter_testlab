@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (2027-01-01)
+
+- Optional Lab Tutor: with the plugin `local_labtutor` installed and switched on, a tutor character beside an exercise gives three levels of hints, never the solution. Without that plugin nothing changes.
+- The colours follow the dark theme of Moodle (`data-bs-theme="dark"`).
+
 ## 1.1.0 (2026-12-30)
 
 - 11 new curriculum exercises (39 total): `jest-tdd`, `jest-param`, `jest-doubles`, `api-openapi`, `api-workflow`, `api-mock`,
